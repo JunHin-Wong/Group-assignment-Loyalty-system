@@ -1,0 +1,7 @@
+{
+  "name": "Loyalty System",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}
