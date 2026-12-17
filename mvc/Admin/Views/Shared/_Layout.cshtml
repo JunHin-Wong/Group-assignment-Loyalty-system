@@ -1,9 +1,15 @@
-﻿<!DOCTYPE html>
+﻿@using System.Text.Json
+@using Microsoft.AspNetCore.Http
+@{
+    var adminUser = Context.Session.GetString("AdminUser");
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - LoyaltySystem.Admin</title>
+    <title>@ViewData["Title"] - Restaurant Loyalty</title>
+    <link rel="icon" type="image/png" href="~/images/logo-icon.png" asp-append-version="true" />
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -13,12 +19,15 @@
     <header>
         <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
             <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">LoyaltySystem.Admin</a>
+                <a class="navbar-brand fw-bold brand-text d-flex align-items-center gap-2" asp-area="" asp-controller="Home" asp-action="Index">
+                    <img src="~/images/logo-icon.png" asp-append-version="true" alt="Restaurant Loyalty" class="navbar-logo" />
+                    <span>Restaurant Loyalty</span>
+                </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
                         aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between align-items-center">
                     <ul class="navbar-nav flex-grow-1">
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
@@ -27,6 +36,16 @@
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
                         </li>
                     </ul>
+                    @if (!string.IsNullOrEmpty(adminUser))
+                    {
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="text-muted small">Hi, <strong>@adminUser</strong></span>
+                            <form id="logoutForm" asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                                @Html.AntiForgeryToken()
+                                <button type="button" id="logoutBtn" class="btn btn-outline-brand btn-sm px-3">Log out</button>
+                            </form>
+                        </div>
+                    }
                 </div>
             </div>
         </nav>
@@ -39,12 +58,48 @@
 
     <footer class="border-top footer text-muted">
         <div class="container">
-            &copy; 2026 - LoyaltySystem.Admin - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            &copy; 2026 - Restaurant Loyalty - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
         </div>
     </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/lib/sweetalert2/sweetalert2.all.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        // SweetAlert2 confirmation before logging out
+        var logoutBtn = document.getElementById("logoutBtn");
+        if (logoutBtn) {
+            logoutBtn.addEventListener("click", function () {
+                Swal.fire({
+                    icon: "question",
+                    title: "Log out?",
+                    text: "Are you sure you want to log out of the Admin Portal?",
+                    showCancelButton: true,
+                    confirmButtonColor: "#D95D39",
+                    cancelButtonColor: "#6B7280",
+                    confirmButtonText: "Yes, log out"
+                }).then(function (result) {
+                    if (result.isConfirmed) {
+                        document.getElementById("logoutForm").submit();
+                    }
+                });
+            });
+        }
+
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <text>
+            Swal.fire({
+                icon: "success",
+                title: "Welcome back!",
+                text: @Html.Raw(JsonSerializer.Serialize(TempData["SuccessMessage"]?.ToString())),
+                confirmButtonColor: "#D95D39",
+                timer: 2500,
+                timerProgressBar: true
+            });
+            </text>
+        }
+    </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

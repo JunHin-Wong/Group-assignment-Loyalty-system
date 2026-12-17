@@ -1,5 +1,7 @@
 html {
   font-size: 14px;
+  position: relative;
+  min-height: 100%;
 }
 
 @media (min-width: 768px) {
@@ -8,17 +10,390 @@ html {
   }
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
-html {
-  position: relative;
-  min-height: 100%;
-}
-
 body {
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   margin-bottom: 60px;
+  color: #241B17;
+}
+
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
+  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem rgba(217, 93, 57, 0.3);
+}
+
+/* Shared Warm Restaurant Terracotta Brand Styles */
+.brand-text {
+  color: #D95D39 !important;
+}
+
+.navbar-logo {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.form-control {
+  min-height: 44px;
+}
+
+.form-control:focus {
+  border-color: #D95D39;
+}
+
+.btn-primary-brand {
+  background-color: #D95D39;
+  border-color: #D95D39;
+  color: #ffffff;
+  min-height: 44px;
+  border-radius: 8px;
+}
+
+.btn-primary-brand:hover,
+.btn-primary-brand:focus,
+.btn-primary-brand:active {
+  background-color: #C24B28;
+  border-color: #C24B28;
+  color: #ffffff;
+}
+
+.btn-primary-brand:disabled {
+  background-color: #E38B70;
+  border-color: #E38B70;
+  color: #ffffff;
+}
+
+.btn-outline-brand {
+  color: #D95D39;
+  border-color: #D95D39;
+  min-height: 44px;
+  border-radius: 8px;
+}
+
+.btn-outline-brand:hover {
+  background-color: #D95D39;
+  border-color: #D95D39;
+  color: #ffffff;
+}
+
+/* Split-Screen Curved Login Page */
+.login-split-page {
+  margin-bottom: 0;
+  background-color: #F8F6F4;
+  min-height: 100vh;
+}
+
+.login-wrapper {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  background-color: #F8F6F4;
+}
+
+/* Right hero photo panel with organic S-curve blend */
+.login-hero-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 68%;
+  height: 100%;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.login-hero-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 45%;
+}
+
+.login-hero-vignette {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.12) 0%,
+    rgba(24, 16, 12, 0.22) 35%,
+    rgba(24, 16, 12, 0.08) 100%
+  );
+}
+
+.login-hero-curve {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.hero-top-tagline {
+  position: absolute;
+  top: 28px;
+  right: 36px;
+  z-index: 3;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(4px);
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+
+.tagline-dark {
+  color: #241B17;
+  margin-right: 6px;
+}
+
+.tagline-brand {
+  color: #D95D39;
+}
+
+.hero-handwritten-quote {
+  position: absolute;
+  top: 17%;
+  left: 33%;
+  z-index: 3;
+  font-family: "Caveat", cursive;
+  font-size: 2.35rem;
+  line-height: 1.12;
+  color: #ffffff;
+  text-shadow: 0 3px 16px rgba(0, 0, 0, 0.45);
+  transform: rotate(-3deg);
+  pointer-events: none;
+}
+
+.login-bottom-left-wave {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 42%;
+  height: 190px;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Foreground main content column */
+.login-main {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  padding: 2rem 1.5rem 1.25rem;
+}
+
+.login-left-col {
+  width: 100%;
+  max-width: 410px;
+  margin: 0 auto;
+}
+
+@media (min-width: 992px) {
+  .login-main {
+    padding: 2.25rem 0 1.25rem 5.5%;
+  }
+
+  .login-left-col {
+    margin: 0;
+  }
+}
+
+/* Top-left brand lockup */
+.login-brand-lockup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.login-brand-emblem {
+  width: 50px;
+  height: 50px;
+  object-fit: contain;
+}
+
+.login-brand-name {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.brand-word-dark {
+  color: #241B17;
+}
+
+.brand-word-accent {
+  color: #D95D39;
+}
+
+.login-brand-slogan {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #6B625D;
+  margin-top: 3px;
+}
+
+/* Welcome text */
+.login-welcome-title {
+  font-size: 2rem;
+  font-weight: 800;
+  color: #241B17;
+  letter-spacing: -0.02em;
+}
+
+.login-welcome-subtitle {
+  font-size: 0.96rem;
+  color: #5C524C;
+  line-height: 1.45;
+}
+
+/* Login card */
+.login-form-card {
+  background-color: #ffffff;
+  border-radius: 14px;
+  padding: 1.65rem 1.65rem 1.35rem;
+  box-shadow: 0 14px 36px rgba(36, 27, 23, 0.08);
+  border: 1px solid rgba(36, 27, 23, 0.05);
+}
+
+.login-card-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #D95D39;
+}
+
+.login-card-hint {
+  font-size: 0.85rem;
+  color: #6B625D;
+}
+
+/* Inputs with leading icons */
+.login-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.login-input-icon {
+  position: absolute;
+  left: 14px;
+  color: #8A7F78;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+
+.login-input {
+  padding-left: 42px;
+  border-radius: 8px;
+  border-color: #E2DCD7;
+  background-color: #FCFBFA;
+  font-size: 0.94rem;
+}
+
+.login-input:focus {
+  background-color: #ffffff;
+}
+
+.login-input-password {
+  padding-right: 44px;
+}
+
+.login-eye-btn {
+  position: absolute;
+  right: 2px;
+  width: 40px;
+  height: 40px;
+  border: none;
+  background: transparent;
+  color: #8A7F78;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.login-eye-btn:hover {
+  color: #D95D39;
+}
+
+.brand-checkbox:checked {
+  background-color: #D95D39;
+  border-color: #D95D39;
+}
+
+.brand-link {
+  color: #D95D39;
+  text-decoration: none;
+}
+
+.brand-link:hover {
+  color: #C24B28;
+  text-decoration: underline;
+}
+
+.login-card-divider {
+  border-color: #ECE7E2;
+  opacity: 1;
+}
+
+.brand-svg-icon {
+  color: #D95D39;
+  flex-shrink: 0;
+}
+
+/* Bottom Footer Strip */
+.login-footer {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.95rem 5.5% 1.2rem;
+  font-size: 0.78rem;
+  color: #6B625D;
+}
+
+.login-footer-features {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.1rem;
+  flex-wrap: wrap;
+}
+
+.footer-feature-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #3D332E;
+  line-height: 1.2;
+}
+
+.brand-heart {
+  color: #D95D39;
+  font-size: 0.95rem;
+  margin-left: 3px;
+}
+
+@media (max-width: 991.98px) {
+  .login-footer {
+    justify-content: center;
+    text-align: center;
+    padding: 1rem 1.5rem 1.5rem;
+  }
 }
 
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
@@ -26,6 +401,6 @@ body {
   text-align: end;
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
+.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control::placeholder {
   text-align: start;
 }
