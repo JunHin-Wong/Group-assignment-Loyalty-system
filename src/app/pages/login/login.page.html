@@ -1,0 +1,55 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-title>Merchant Login</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="login-container">
+    <h1 class="login-title">Cashier POS</h1>
+    <p class="login-subtitle">Sign in with your merchant credentials</p>
+
+    <form (ngSubmit)="onLogin()">
+      <ion-item lines="outline" class="form-item">
+        <ion-input
+          label="Merchant ID"
+          labelPlacement="stacked"
+          type="text"
+          name="merchantId"
+          [(ngModel)]="merchantId"
+          placeholder="Enter Merchant ID"
+          [disabled]="isLoading"
+          required
+        ></ion-input>
+      </ion-item>
+
+      <ion-item lines="outline" class="form-item">
+        <ion-input
+          label="Password"
+          labelPlacement="stacked"
+          type="password"
+          name="password"
+          [(ngModel)]="password"
+          placeholder="Enter Password"
+          [disabled]="isLoading"
+          required
+        ></ion-input>
+      </ion-item>
+
+      <ion-text color="danger" *ngIf="errorMessage" class="error-text">
+        <p>{{ errorMessage }}</p>
+      </ion-text>
+
+      <ion-button
+        expand="block"
+        color="primary"
+        type="submit"
+        class="login-button"
+        [disabled]="isLoading"
+      >
+        <ion-spinner *ngIf="isLoading" name="crescent" class="btn-spinner"></ion-spinner>
+        <span>{{ isLoading ? 'Logging in...' : 'Login' }}</span>
+      </ion-button>
+    </form>
+  </div>
+</ion-content>
