@@ -1,0 +1,7 @@
+{
+  "name": "Cashier POS",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}

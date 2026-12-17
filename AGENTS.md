@@ -17,10 +17,10 @@ Use a single repository with four top-level app folders:
 
 | Folder | App | Target User | Required Technology |
 | :--- | :--- | :--- | :--- |
-| `mobile/` | Mobile App | Customer | **Ionic Angular (`NgModule`)** — required |
-| `user-web/` | User Web | Customer | Model View Controller |
-| `admin/` | Admin Portal | Admin | Model View Controller |
-| `pos/` | Cashier POS | Cashier | Angular or Ionic |
+| `ionic/` | Mobile App (`mobile`) | Customer | **Ionic Angular** (spec notes `NgModule`) |
+| `mvc/User/` | User Web (`user-web`) | Customer | ASP.NET Core MVC (.NET 10.0) |
+| `mvc/Admin/` | Admin Portal (`admin`) | Admin | ASP.NET Core MVC (.NET 10.0) |
+| `pos/` | Cashier POS (`pos`) | Cashier | Ionic Angular + Capacitor |
 
 ---
 
@@ -29,8 +29,8 @@ Use a single repository with four top-level app folders:
 > Update with actual member names and group number (`G#`) on Day 1.
 
 - **Group Number**: `G?` *(replace with assigned group number)*
-- **Leader**: Builds `admin/` (`A1–A4`). Creates repo, invites members, reviews/merges PRs, leads full testing and demo. *(A developer must review the leader's PRs.)*
-- **Developer 1**: Builds `mobile/` (`M1–M6`) and `user-web/` (`W1–W4`). Reuses the same API service code across both apps; captures screenshots for `README.md`.
+- **Leader**: Builds `mvc/Admin/` (`A1–A4`). Creates repo, invites members, reviews/merges PRs, leads full testing and demo. *(A developer must review the leader's PRs.)*
+- **Developer 1**: Builds `ionic/` (`M1–M6`) and `mvc/User/` (`W1–W4`). Reuses API service patterns across apps; captures screenshots for `README.md`.
 - **Developer 2**: Builds `pos/` (`P1–P7`). Writes and shares the Angular JWT HTTP interceptor; records the 3–5 minute demo video.
 
 *(For a team of 2, divide the four apps and responsibilities between both members and document the split in `README.md`.)*
@@ -39,7 +39,7 @@ Use a single repository with four top-level app folders:
 
 ## Functional Requirements
 
-### Mobile App — Customer (`mobile/`)
+### Mobile App — Customer (`ionic/`)
 - **M1 — Register**: Collect name, email, phone number, birthday, and password. Validate and show errors if any field is empty or invalid.
 - **M2 — Log in & Log out**: Email and password authentication.
 - **M3 — See points**: Display latest points balance prominently on the home page; support pull-to-refresh.
@@ -47,13 +47,13 @@ Use a single repository with four top-level app folders:
 - **M5 — See history**: List transaction date, description, and points, newest first.
 - **M6 — See vouchers**: List customer's vouchers with name and expiry date; tap a voucher to view details.
 
-### User Web — Customer (`user-web/`)
+### User Web — Customer (`mvc/User/`)
 - **W1 — Log in & Log out**: Same customer account as the mobile app.
 - **W2 — See points & history**: Display the same points total and transaction history as the mobile app.
 - **W3 — See rewards**: Show each reward's name, picture, and points needed.
 - **W4* — Edit profile (bonus)**: Update name, email, and birthday.
 
-### Admin Portal — Admin (`admin/`)
+### Admin Portal — Admin (`mvc/Admin/`)
 - **A1 — Manage members**: List members, search by name or phone, add member, and edit member.
 - **A2 — Check points**: Show all point records with customer, points, staff name, and date.
 - **A3 — Manage vouchers**: Add and edit vouchers (name, description, discount, expiry date).
@@ -83,15 +83,15 @@ Keep the POS minimal: merchant login + find customer + add sale/points + voucher
 7. Always ask for **confirmation before deleting** anything.
 
 ### Screen Layouts (Keep All Wireframe Elements)
-- **Mobile (`mobile/`)**:
+- **Mobile (`ionic/`)**:
   - Bottom tabs: `Home`, `Vouchers`, `History`, `Profile`.
   - Login: App icon/name, Email, Password, primary `Log in` button, `New here? Register` link.
   - Home: Greeting (`Hi, <Name>`), `My points` card, QR code (`Show this to the cashier`).
   - History & Vouchers: Card list (icon, title/description, timestamp/expiry, points/detail tap).
-- **User Web (`user-web/`)**:
+- **User Web (`mvc/User/`)**:
   - Top nav: App name, `Home`, `Profile`, `Log out`.
   - Home combines `My points` card (left), transaction history table (`Date`, `Transaction`, `Points`) (right), and `Rewards` card grid (below).
-- **Admin Portal (`admin/`)**:
+- **Admin Portal (`mvc/Admin/`)**:
   - Left sidebar: `Members`, `Point records`, `Rewards`, and `Log out`.
   - Right panel: Title, search input (`Search name or phone`), primary `+ Add ...` button, and data table (`Name`, `Phone`, `Status`, `Edit`).
   - Reuse the same layout for `Point records` and `Rewards` (include vouchers on the `Rewards` page).
@@ -175,20 +175,20 @@ Keep the POS minimal: merchant login + find customer + add sale/points + voucher
 
 ## End-to-End Demo Flow (Must Pass)
 
-1. Admin adds a voucher in `admin/`.
-2. New customer registers in `mobile/`, logs in, and opens their QR code.
+1. Admin adds a voucher in `mvc/Admin/`.
+2. New customer registers in `ionic/`, logs in, and opens their QR code.
 3. Cashier scans the customer's QR code in `pos/`.
 4. Cashier enters the bill amount and awards points.
 5. Cashier gives the customer a voucher.
 6. Cashier views the customer's transactions in `pos/` and sees the new records.
-7. Customer refreshes `mobile/` and `user-web/` and sees the updated points and history.
-8. Admin views the new point record in `admin/`.
+7. Customer refreshes `ionic/` and `mvc/User/` and sees the updated points and history.
+8. Admin views the new point record in `mvc/Admin/`.
 
 ---
 
 ## Submission Checklist
 
-- [ ] Public/accessible GitHub repository link with `mobile/`, `user-web/`, `admin/`, and `pos/` merged into `main`.
+- [ ] Public/accessible GitHub repository link with `ionic/`, `mvc/User/`, `mvc/Admin/`, and `pos/` merged into `main`.
 - [ ] `README.md` listing team members, app ownership, setup/run steps for all 4 apps, and screenshots.
 - [ ] 3–5 minute demo video showing the complete 8-step demo flow.
 - [ ] No credentials or tokens committed anywhere in git history; `.gitignore` and example config file present.
