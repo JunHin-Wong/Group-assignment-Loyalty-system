@@ -1,19 +1,41 @@
 using System.Diagnostics;
-using Microsoft.AspNetCore.Mvc;
 using LoyaltySystem.Admin.Models;
+using LoyaltySystem.Admin.Services;
+using Microsoft.AspNetCore.Mvc;
 
 namespace LoyaltySystem.Admin.Controllers;
 
 public class HomeController : Controller
 {
-    public IActionResult Index()
+    private readonly DashboardService _dashboardService;
+
+    public HomeController(DashboardService dashboardService)
+    {
+        _dashboardService = dashboardService;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(HttpContext.Session.GetString("AdminUser")))
         {
             return RedirectToAction("Login", "Account");
         }
 
-        return RedirectToAction("Index", "Members");
+        var viewModel = await _dashboardService.GetDashboardAsync(cancellationToken);
+        return View(viewModel);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> DashboardData(CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(HttpContext.Session.GetString("AdminUser")))
+        {
+            return Unauthorized(new { message = "Session expired. Please log in again." });
+        }
+
+        var viewModel = await _dashboardService.GetDashboardAsync(cancellationToken);
+        return Json(viewModel);
     }
 
     public IActionResult Privacy()

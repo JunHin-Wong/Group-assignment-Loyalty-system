@@ -48,33 +48,62 @@ public class JwtTokenService
                 $"Failed to get JWT token from API (HTTP {(int)response.StatusCode}). Please check your credentials in appsettings.Local.json.");
         }
 
-        var token = ExtractToken(rawBody);
+        var (token, tokenMinutes) = ExtractToken(rawBody);
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            throw new InvalidOperationException(
+                "API returned an empty JWT token. Please verify the API credentials in appsettings.Local.json.");
+        }
 
-        // Cache token in memory; if it expires early, JwtAuthHandler will refresh on 401
-        _cache.Set(TokenCacheKey, token, TimeSpan.FromMinutes(50));
+        // Cache token in memory using TokenMinutes (with a small safety buffer); JwtAuthHandler refreshes on 401
+        var cacheMinutes = tokenMinutes.HasValue && tokenMinutes.Value > 2
+            ? tokenMinutes.Value - 2
+            : 50;
+        _cache.Set(TokenCacheKey, token, TimeSpan.FromMinutes(cacheMinutes));
         return token;
     }
 
-    private static string ExtractToken(string rawBody)
+    private static (string Token, int? TokenMinutes) ExtractToken(string rawBody)
     {
-        // Handle JSON string ("eyJ...") or JSON object ({ "token": "eyJ..." }) or plain text token
+        // Handle JSON string ("eyJ...") or JSON object ({ "SuccessToken": "eyJ...", "TokenMinutes": 60 }) or plain text token
         if (rawBody.StartsWith('"') && rawBody.EndsWith('"'))
         {
-            return JsonSerializer.Deserialize<string>(rawBody) ?? rawBody.Trim('"');
+            return (JsonSerializer.Deserialize<string>(rawBody) ?? rawBody.Trim('"'), null);
         }
 
         if (rawBody.StartsWith('{'))
         {
             using var doc = JsonDocument.Parse(rawBody);
-            foreach (var name in new[] { "token", "Token", "access_token", "jwtToken" })
+            int? tokenMinutes = null;
+            foreach (var prop in doc.RootElement.EnumerateObject())
             {
-                if (doc.RootElement.TryGetProperty(name, out var prop) && prop.ValueKind == JsonValueKind.String)
+                if (prop.Name.Equals("TokenMinutes", StringComparison.OrdinalIgnoreCase))
                 {
-                    return prop.GetString() ?? string.Empty;
+                    if (prop.Value.ValueKind == JsonValueKind.Number && prop.Value.TryGetInt32(out var mins))
+                    {
+                        tokenMinutes = mins;
+                    }
+                    else if (prop.Value.ValueKind == JsonValueKind.String && int.TryParse(prop.Value.GetString(), out var parsedMins))
+                    {
+                        tokenMinutes = parsedMins;
+                    }
+                }
+            }
+
+            var candidateKeys = new[] { "SuccessToken", "token", "access_token", "jwtToken" };
+            foreach (var candidate in candidateKeys)
+            {
+                foreach (var prop in doc.RootElement.EnumerateObject())
+                {
+                    if (prop.Name.Equals(candidate, StringComparison.OrdinalIgnoreCase) &&
+                        prop.Value.ValueKind == JsonValueKind.String)
+                    {
+                        return (prop.Value.GetString() ?? string.Empty, tokenMinutes);
+                    }
                 }
             }
         }
 
-        return rawBody;
+        return (rawBody, null);
     }
 }

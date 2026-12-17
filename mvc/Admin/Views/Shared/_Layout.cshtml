@@ -33,7 +33,7 @@
             </svg>
         </button>
 
-        <a class="admin-mobile-brand" asp-area="" asp-controller="Members" asp-action="Index">
+        <a class="admin-mobile-brand" asp-area="" asp-controller="Home" asp-action="Index" title="Go to Dashboard">
             <span class="admin-brand-badge admin-brand-badge-sm">
                 <img src="~/images/logo-icon.png" asp-append-version="true" alt="Restaurant Loyalty" class="admin-brand-emblem" />
             </span>
@@ -50,9 +50,12 @@
         <!-- Full Terracotta Left Sidebar -->
         <aside id="adminSidebar" class="admin-sidebar" aria-label="Admin Portal navigation">
             <div class="admin-sidebar-top">
-                <!-- Brand Lockup -->
+                <!-- Brand Lockup (click icon to open Dashboard) -->
                 <div class="admin-sidebar-header">
-                    <a class="admin-sidebar-brand" asp-area="" asp-controller="Members" asp-action="Index">
+                    <a class="admin-sidebar-brand @(IsActive("Home") ? "is-dashboard-active" : "")"
+                       asp-area="" asp-controller="Home" asp-action="Index"
+                       title="Go to Dashboard"
+                       aria-current="@(IsActive("Home") ? "page" : null)">
                         <span class="admin-brand-badge">
                             <img src="~/images/logo-icon.png" asp-append-version="true" alt="Restaurant Loyalty Logo" class="admin-brand-emblem" />
                         </span>

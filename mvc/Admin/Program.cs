@@ -27,6 +27,8 @@ builder.Services.AddHttpClient("LoyaltyApi", client =>
     client.BaseAddress = new Uri(apiBaseUrl);
 }).AddHttpMessageHandler<JwtAuthHandler>();
 
+builder.Services.AddScoped<DashboardService>();
+
 // Enable session to remember the logged-in admin
 builder.Services.AddSession(options =>
 {
