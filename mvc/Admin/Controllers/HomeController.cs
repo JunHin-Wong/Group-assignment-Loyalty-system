@@ -13,7 +13,7 @@ public class HomeController : Controller
             return RedirectToAction("Login", "Account");
         }
 
-        return View();
+        return RedirectToAction("Index", "Members");
     }
 
     public IActionResult Privacy()
