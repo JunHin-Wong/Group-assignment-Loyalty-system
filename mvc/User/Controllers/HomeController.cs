@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
-using LoyaltySystem.Models;
+using LoyaltySystem.User.Models;
 
-namespace LoyaltySystem.Controllers;
+namespace LoyaltySystem.User.Controllers;
 
 public class HomeController : Controller
 {
