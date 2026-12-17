@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/Admin/">
+    <Project Path="Admin/LoyaltySystem.Admin.csproj" />
+  </Folder>
+  <Folder Name="/User/">
+    <Project Path="User/LoyaltySystem.User.csproj" />
+  </Folder>
+</Solution>
