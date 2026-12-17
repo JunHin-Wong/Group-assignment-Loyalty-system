@@ -1,0 +1,111 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/find-customer"></ion-back-button>
+    </ion-buttons>
+    <div class="customer-header">
+      <div class="avatar">{{ customerInitial }}</div>
+      <div class="customer-meta">
+        <div class="customer-name">{{ customer?.Name || 'Customer' }}</div>
+        <div class="customer-points" *ngIf="customer?.Point !== undefined">
+          {{ customer?.Point }} pts
+        </div>
+      </div>
+    </div>
+  </ion-toolbar>
+
+  <ion-toolbar class="nav-toolbar">
+    <div class="nav-tabs">
+      <ion-button
+        fill="outline"
+        color="medium"
+        size="small"
+        class="nav-tab-btn"
+        (click)="navigateTo('add-sale')"
+      >
+        Sale &amp; Points
+      </ion-button>
+      <ion-button
+        fill="solid"
+        color="primary"
+        size="small"
+        class="nav-tab-btn"
+        (click)="navigateTo('vouchers')"
+      >
+        Vouchers
+      </ion-button>
+      <ion-button
+        fill="outline"
+        color="medium"
+        size="small"
+        class="nav-tab-btn"
+        (click)="navigateTo('transactions')"
+      >
+        Transactions
+      </ion-button>
+    </div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="page-container">
+    <div class="loading-state" *ngIf="isLoading">
+      <ion-spinner name="crescent"></ion-spinner>
+      <p>Loading vouchers...</p>
+    </div>
+
+    <ion-text color="danger" *ngIf="!isLoading && errorMessage" class="error-text">
+      <p>{{ errorMessage }}</p>
+    </ion-text>
+
+    <div class="empty-state" *ngIf="!isLoading && !errorMessage && vouchers.length === 0">
+      <p>No vouchers available</p>
+    </div>
+
+    <div class="voucher-list" *ngIf="!isLoading && vouchers.length > 0">
+      <ion-card *ngFor="let voucher of vouchers" class="voucher-card">
+        <ion-card-header>
+          <div class="card-header-row">
+            <ion-card-title>{{ voucher.title }}</ion-card-title>
+            <ion-badge
+              [color]="voucher.isUsed ? 'medium' : voucher.isExpired ? 'danger' : 'success'"
+            >
+              {{ voucher.statusLabel }}
+            </ion-badge>
+          </div>
+          <ion-card-subtitle *ngIf="voucher.descriptionOrCode">
+            {{ voucher.descriptionOrCode }}
+          </ion-card-subtitle>
+        </ion-card-header>
+
+        <ion-card-content>
+          <p class="expiry-text">Expires: {{ voucher.expiryDateText }}</p>
+          <ion-button
+            expand="block"
+            color="success"
+            class="redeem-btn"
+            [disabled]="!voucher.canRedeem || redeemingId !== null"
+            (click)="onRedeemClick(voucher)"
+          >
+            <ion-spinner
+              *ngIf="redeemingId === voucher.id"
+              name="crescent"
+              class="btn-spinner"
+            ></ion-spinner>
+            <span>
+              {{
+                redeemingId === voucher.id
+                  ? 'Redeeming...'
+                  : voucher.isUsed
+                    ? 'Used'
+                    : voucher.isExpired
+                      ? 'Expired'
+                      : 'Redeem'
+              }}
+            </span>
+          </ion-button>
+        </ion-card-content>
+      </ion-card>
+    </div>
+  </div>
+</ion-content>
