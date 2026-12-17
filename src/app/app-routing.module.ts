@@ -11,6 +11,10 @@ const routes: Routes = [
     loadChildren: () => import('./pages/find-customer/find-customer.module').then( m => m.FindCustomerPageModule)
   },
   {
+    path: 'add-sale',
+    loadChildren: () => import('./pages/add-sale/add-sale.module').then( m => m.AddSalePageModule)
+  },
+  {
     path: 'home',
     loadChildren: () => import('./home/home.module').then( m => m.HomePageModule)
   },
