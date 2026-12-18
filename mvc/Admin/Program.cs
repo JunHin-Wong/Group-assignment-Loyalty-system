@@ -29,6 +29,7 @@ builder.Services.AddHttpClient("LoyaltyApi", client =>
 
 builder.Services.AddScoped<DashboardService>();
 builder.Services.AddScoped<MemberService>();
+builder.Services.AddScoped<PointService>();
 
 // Enable session to remember the logged-in admin
 builder.Services.AddSession(options =>

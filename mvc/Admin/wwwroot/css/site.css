@@ -1835,3 +1835,90 @@ body {
   color: #A83D1E;
   font-weight: 700;
 }
+
+/* ==========================================================================
+   Admin Point Records Page Styles (A2)
+   ========================================================================== */
+
+.points-search-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1 1 300px;
+}
+
+.points-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 1rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.points-phone-sub {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.points-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.28rem 0.72rem;
+  border-radius: 999px;
+  background-color: #E6F5F3;
+  color: #1E7A6E;
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.points-badge.is-negative {
+  background-color: #FCECE7;
+  color: var(--brand-primary-hover);
+}
+
+.points-staff-name {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  line-height: 1.25;
+}
+
+.points-merchant-sub {
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.points-date-main {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  line-height: 1.25;
+}
+
+.points-date-time {
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.points-detail-highlight {
+  color: #1E7A6E;
+  font-weight: 800;
+}
+
+.points-detail-negative {
+  color: var(--brand-primary-hover);
+  font-weight: 800;
+}
+
+@media (min-width: 576px) {
+  .points-detail-full {
+    grid-column: span 2;
+  }
+}
