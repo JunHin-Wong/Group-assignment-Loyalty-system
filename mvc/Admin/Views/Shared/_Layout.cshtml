@@ -181,10 +181,11 @@
 
         @if (TempData["SuccessMessage"] != null)
         {
+            var successTitle = TempData["SuccessTitle"]?.ToString() ?? "Success";
             <text>
             Swal.fire({
                 icon: "success",
-                title: "Welcome back!",
+                title: @Html.Raw(JsonSerializer.Serialize(successTitle)),
                 text: @Html.Raw(JsonSerializer.Serialize(TempData["SuccessMessage"]?.ToString())),
                 confirmButtonColor: "#D95D39",
                 timer: 2500,

@@ -1,5 +1,12 @@
+@using System.Text.Json
+@model LoyaltySystem.Admin.Models.MembersPageViewModel
 @{
     ViewData["Title"] = "Members";
+    var serializerOptions = new JsonSerializerOptions
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };
+    var initialDataJson = JsonSerializer.Serialize(Model, serializerOptions);
 }
 
 <div class="admin-page-header">
@@ -8,10 +15,126 @@
         <h1 class="admin-page-title">Members</h1>
         <p class="admin-page-subtitle">List, search, add, and edit registered loyalty members.</p>
     </div>
+
+    <div class="members-header-actions">
+        <span id="membersLastUpdated" class="dashboard-updated-text d-none d-sm-inline">
+            Last updated: @Model.LastUpdated.ToString("HH:mm:ss")
+        </span>
+        <button type="button" id="membersRefreshBtn" class="btn btn-members-secondary">
+            <svg id="membersRefreshIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                <polyline points="21 3 21 9 15 9" />
+            </svg>
+            <span id="membersRefreshBtnText">Refresh</span>
+        </button>
+        <button type="button" id="openAddMemberBtn" class="btn btn-primary-brand members-primary-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            <span>Add member</span>
+        </button>
+    </div>
 </div>
 
-<div class="admin-card">
-    <div class="admin-empty-state">
+<!-- API Error Banner -->
+<div id="membersErrorBanner" class="alert alert-danger dashboard-alert-card @(Model.HasError ? "" : "d-none")" role="alert">
+    <div>
+        <strong>Unable to load members.</strong>
+        <span id="membersErrorMessage" class="ms-1">@Model.ErrorMessage</span>
+    </div>
+    <button type="button" id="membersRetryBtn" class="btn btn-outline-danger" style="min-height: 44px;">Retry</button>
+</div>
+
+<!-- Compact KPI Summary Strip -->
+<section class="members-kpi-grid" aria-label="Member summary metrics">
+    <div class="admin-card dashboard-kpi-card">
+        <div class="dashboard-kpi-label">Total Members</div>
+        <div class="dashboard-kpi-row">
+            <span id="kpiTotalMembers" class="dashboard-kpi-value">@Model.TotalMembers.ToString("N0")</span>
+            <span class="dashboard-kpi-pill dashboard-kpi-pill-brand">All records</span>
+        </div>
+        <div class="dashboard-kpi-sub">Registered loyalty accounts</div>
+    </div>
+
+    <div class="admin-card dashboard-kpi-card">
+        <div class="dashboard-kpi-label">Active Members</div>
+        <div class="dashboard-kpi-row">
+            <span id="kpiActiveMembers" class="dashboard-kpi-value dashboard-kpi-value-success">@Model.ActiveCount.ToString("N0")</span>
+            <span id="kpiActivePctPill" class="dashboard-kpi-pill dashboard-kpi-pill-success">@Model.ActivePercentage.ToString("0.0")%</span>
+        </div>
+        <div class="dashboard-kpi-sub">Eligible to earn &amp; redeem points</div>
+    </div>
+
+    <div class="admin-card dashboard-kpi-card">
+        <div class="dashboard-kpi-label">Deactive Members</div>
+        <div class="dashboard-kpi-row">
+            <span id="kpiDeactiveMembers" class="dashboard-kpi-value dashboard-kpi-value-accent">@Model.DeactiveCount.ToString("N0")</span>
+            <span id="kpiDeactivePctPill" class="dashboard-kpi-pill dashboard-kpi-pill-warn">@Model.DeactivePercentage.ToString("0.0")%</span>
+        </div>
+        <div class="dashboard-kpi-sub">Inactive or suspended accounts</div>
+    </div>
+</section>
+
+<!-- Members Directory Card -->
+<section class="admin-card members-table-card" aria-label="Members directory">
+    <!-- Search & Status Filter Toolbar -->
+    <div class="members-toolbar">
+        <div class="members-search-wrap">
+            <span class="members-search-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+            </span>
+            <input type="text"
+                   id="memberSearchInput"
+                   class="form-control members-search-input"
+                   placeholder="Search name or phone"
+                   value="@Model.InitialSearch"
+                   autocomplete="off"
+                   aria-label="Search members by name or phone" />
+            <button type="button"
+                    id="memberSearchClearBtn"
+                    class="members-search-clear @(string.IsNullOrWhiteSpace(Model.InitialSearch) ? "d-none" : "")"
+                    aria-label="Clear search">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="members-filter-controls">
+            <div class="dashboard-toggle-group" role="group" aria-label="Filter members by status">
+                <button type="button" class="dashboard-toggle-btn member-status-filter is-active-brand" data-status="all">All</button>
+                <button type="button" class="dashboard-toggle-btn member-status-filter" data-status="active">Active</button>
+                <button type="button" class="dashboard-toggle-btn member-status-filter" data-status="deactive">Deactive</button>
+            </div>
+            <span id="membersResultsBadge" class="members-results-badge">@Model.TotalMembers members</span>
+        </div>
+    </div>
+
+    <!-- Responsive Data Table -->
+    <div id="membersTableWrapper" class="table-responsive @(Model.TotalMembers == 0 ? "d-none" : "")">
+        <table class="table members-table mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th scope="col" class="ps-4">Name</th>
+                    <th scope="col">Phone</th>
+                    <th scope="col" class="d-none d-lg-table-cell">Tier &amp; Joined</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="text-end pe-4">Action</th>
+                </tr>
+            </thead>
+            <tbody id="membersTableBody">
+                @* Populated & kept in sync by wwwroot/js/members.js *@
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Empty State: No Members At All -->
+    <div id="membersEmptyAll" class="admin-empty-state @(Model.TotalMembers == 0 && !Model.HasError ? "" : "d-none")">
         <div class="admin-empty-icon" aria-hidden="true">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
@@ -20,7 +143,332 @@
                 <path d="M16 3.13a4 4 0 0 1 0 7.75" />
             </svg>
         </div>
-        <h2 class="h5 fw-bold mb-2">Members management ready</h2>
-        <p class="text-muted mb-0">Member listing, search, create, and edit views (A1) will be connected here.</p>
+        <h2 class="h5 fw-bold mb-1">No members yet</h2>
+        <p class="text-muted mb-3">Registered loyalty members will appear here once created.</p>
+        <button type="button" id="emptyAddMemberBtn" class="btn btn-primary-brand members-primary-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            <span>Add member</span>
+        </button>
+    </div>
+
+    <!-- Empty State: Search / Filter No Matches -->
+    <div id="membersEmptySearch" class="admin-empty-state d-none">
+        <div class="admin-empty-icon" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+        </div>
+        <h2 class="h5 fw-bold mb-1">No members found</h2>
+        <p class="text-muted mb-3">Try a different name, phone number, or status filter.</p>
+        <button type="button" id="resetMemberFiltersBtn" class="btn btn-outline-brand px-4 fw-semibold">
+            Clear search &amp; filters
+        </button>
+    </div>
+
+    <!-- Pagination Footer -->
+    <div id="membersPaginationFooter" class="members-pagination-footer @(Model.TotalMembers == 0 ? "d-none" : "")">
+        <div id="membersPaginationInfo" class="members-pagination-info">Showing 0 of 0 members</div>
+        <div id="membersPaginationButtons" class="members-pagination-buttons" role="navigation" aria-label="Members pagination"></div>
+    </div>
+</section>
+
+<!-- =========================================================================
+     MEMBER DETAIL MODAL (Top-right × button, Esc, or click anywhere to close)
+     ========================================================================= -->
+<div class="modal fade" id="memberDetailModal" tabindex="-1" aria-labelledby="memberDetailModalLabel" aria-hidden="true" data-bs-backdrop="true" data-bs-keyboard="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content admin-modal member-detail-dismiss-surface" title="Click anywhere or press × to close">
+            <div class="modal-header admin-modal-header admin-modal-header-tinted">
+                <div class="d-flex align-items-center gap-3 min-w-0">
+                    <span id="detailAvatar" class="members-avatar members-avatar-lg" aria-hidden="true">M</span>
+                    <div class="min-w-0">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <h2 class="modal-title h5 fw-extrabold mb-0 text-truncate" id="memberDetailModalLabel">Member details</h2>
+                            <span id="detailStatusBadge" class="members-status-pill is-active">Active</span>
+                        </div>
+                        <div id="detailUserId" class="small text-muted mt-1">—</div>
+                    </div>
+                </div>
+                <button type="button" class="admin-modal-close-btn" data-bs-dismiss="modal" aria-label="Close member details">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="modal-body p-4">
+                <!-- Loading State -->
+                <div id="detailLoadingState" class="text-center py-4 d-none">
+                    <div class="spinner-border text-brand" role="status" aria-hidden="true"></div>
+                    <p class="small text-muted mt-2 mb-0">Loading latest member details...</p>
+                </div>
+
+                <!-- Detail Grid -->
+                <div id="detailContentBody">
+                    <div class="member-detail-grid">
+                        <div class="member-detail-item">
+                            <div class="member-detail-label">Phone Number</div>
+                            <div id="detailPhone" class="member-detail-value members-phone">—</div>
+                        </div>
+                        <div class="member-detail-item">
+                            <div class="member-detail-label">Email Address</div>
+                            <div id="detailEmail" class="member-detail-value text-break">—</div>
+                        </div>
+                        <div class="member-detail-item">
+                            <div class="member-detail-label">Birth Date</div>
+                            <div id="detailBirthDate" class="member-detail-value">—</div>
+                        </div>
+                        <div class="member-detail-item">
+                            <div class="member-detail-label">Membership Tier</div>
+                            <div id="detailTier" class="member-detail-value">—</div>
+                        </div>
+                        <div class="member-detail-item">
+                            <div class="member-detail-label">Referral Code</div>
+                            <div id="detailReferralCode" class="member-detail-value members-phone">—</div>
+                        </div>
+                        <div class="member-detail-item">
+                            <div class="member-detail-label">Referred By</div>
+                            <div id="detailReferralBy" class="member-detail-value">—</div>
+                        </div>
+                        <div class="member-detail-item">
+                            <div class="member-detail-label">Registered Date</div>
+                            <div id="detailRegisterTime" class="member-detail-value">—</div>
+                        </div>
+                        <div class="member-detail-item">
+                            <div class="member-detail-label">Preferences</div>
+                            <div id="detailPreferences" class="member-detail-value">—</div>
+                        </div>
+                    </div>
+
+                    <div id="detailVerificationRow" class="member-detail-verify-row d-none"></div>
+
+                    <div class="text-center mt-3 pt-2">
+                        <span class="small text-muted">Click anywhere or press <strong>&times;</strong> to close</span>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
+
+<!-- =========================================================================
+     ADD MEMBER MODAL
+     ========================================================================= -->
+<div class="modal fade" id="addMemberModal" tabindex="-1" aria-labelledby="addMemberModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-focus="false">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content admin-modal">
+            <div class="modal-header admin-modal-header">
+                <div>
+                    <div class="admin-page-eyebrow">New Member</div>
+                    <h2 class="modal-title h5 fw-extrabold mb-0" id="addMemberModalLabel">Add member</h2>
+                </div>
+                <button type="button" class="admin-modal-close-btn" data-bs-dismiss="modal" aria-label="Close">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+
+            <form id="addMemberForm" novalidate>
+                @Html.AntiForgeryToken()
+                <div class="modal-body p-4">
+                    <div id="addFormAlert" class="alert alert-danger py-2 px-3 small d-none" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label for="addName" class="form-label admin-form-label">Full Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control admin-form-input" id="addName" name="Name" placeholder="e.g. G1 Aina Sofia" maxlength="100" required />
+                        <div class="form-text small">Shared API tip: Prefix test names with your group number (e.g. <strong>G1 Aina</strong>). Use fake data only.</div>
+                        <div class="invalid-feedback d-block d-none" data-error-for="Name"></div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-sm-6">
+                            <label for="addPhone" class="form-label admin-form-label">Phone Number <span class="text-danger">*</span></label>
+                            <input type="tel" class="form-control admin-form-input" id="addPhone" name="PhoneNumber" placeholder="e.g. 0123456789" maxlength="25" required />
+                            <div class="invalid-feedback d-block d-none" data-error-for="PhoneNumber"></div>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label for="addBirthDate" class="form-label admin-form-label">Birth Date</label>
+                            <input type="date" class="form-control admin-form-input" id="addBirthDate" name="BirthDate" />
+                            <div class="invalid-feedback d-block d-none" data-error-for="BirthDate"></div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="addEmail" class="form-label admin-form-label">Email Address <span class="text-danger">*</span></label>
+                        <input type="email" class="form-control admin-form-input" id="addEmail" name="Email" placeholder="e.g. g1aina@example.com" maxlength="120" required />
+                        <div class="invalid-feedback d-block d-none" data-error-for="Email"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="addPassword" class="form-label admin-form-label">Password <span class="text-danger">*</span></label>
+                        <div class="login-input-wrap">
+                            <input type="password" class="form-control admin-form-input login-input-password" id="addPassword" name="Password" placeholder="Minimum 6 characters" minlength="6" maxlength="100" required autocomplete="new-password" />
+                            <button type="button" class="login-eye-btn member-eye-toggle" data-target="addPassword" aria-label="Show password">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                                    <circle cx="12" cy="12" r="3" />
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="invalid-feedback d-block d-none" data-error-for="Password"></div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-12 col-sm-6">
+                            <label for="addAccountStatus" class="form-label admin-form-label">Account Status</label>
+                            <select class="form-select admin-form-input" id="addAccountStatus" name="AccountStatus">
+                                <option value="Active" selected>Active</option>
+                                <option value="Deactive">Deactive</option>
+                            </select>
+                            <div class="invalid-feedback d-block d-none" data-error-for="AccountStatus"></div>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label for="addTier" class="form-label admin-form-label">Membership Tier</label>
+                            <select class="form-select admin-form-input" id="addTier" name="Tier">
+                                <option value="Bronze" selected>Bronze</option>
+                                <option value="Silver">Silver</option>
+                                <option value="Gold">Gold</option>
+                                <option value="Platinum">Platinum</option>
+                            </select>
+                            <div class="invalid-feedback d-block d-none" data-error-for="Tier"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer admin-modal-footer">
+                    <button type="button" class="btn btn-members-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" id="addMemberSubmitBtn" class="btn btn-primary-brand members-primary-btn">
+                        <span id="addMemberSpinner" class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                        <span id="addMemberSubmitText">Create member</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================================================
+     EDIT MEMBER MODAL
+     ========================================================================= -->
+<div class="modal fade" id="editMemberModal" tabindex="-1" aria-labelledby="editMemberModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-focus="false">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content admin-modal">
+            <div class="modal-header admin-modal-header">
+                <div>
+                    <div class="admin-page-eyebrow">Update Record</div>
+                    <h2 class="modal-title h5 fw-extrabold mb-0" id="editMemberModalLabel">Edit member</h2>
+                </div>
+                <button type="button" class="admin-modal-close-btn" data-bs-dismiss="modal" aria-label="Close">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+
+            <form id="editMemberForm" novalidate>
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="editId" name="Id" />
+
+                <div class="modal-body p-4">
+                    <div id="editLoadingState" class="text-center py-4 d-none">
+                        <div class="spinner-border text-brand" role="status" aria-hidden="true"></div>
+                        <p class="small text-muted mt-2 mb-0">Loading member record...</p>
+                    </div>
+
+                    <div id="editFormFields">
+                        <div class="member-edit-meta-bar mb-3">
+                            <span><strong id="editMetaUserId">—</strong> &bull; Joined <span id="editMetaJoined">—</span></span>
+                            <span class="member-edit-meta-note">Edit only your group's records</span>
+                        </div>
+
+                        <div id="editFormAlert" class="alert alert-danger py-2 px-3 small d-none" role="alert"></div>
+
+                        <div class="mb-3">
+                            <label for="editName" class="form-label admin-form-label">Full Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control admin-form-input" id="editName" name="Name" maxlength="100" required />
+                            <div class="invalid-feedback d-block d-none" data-error-for="Name"></div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-12 col-sm-6">
+                                <label for="editPhone" class="form-label admin-form-label">Phone Number <span class="text-danger">*</span></label>
+                                <input type="tel" class="form-control admin-form-input" id="editPhone" name="PhoneNumber" maxlength="25" required />
+                                <div class="invalid-feedback d-block d-none" data-error-for="PhoneNumber"></div>
+                            </div>
+                            <div class="col-12 col-sm-6">
+                                <label for="editBirthDate" class="form-label admin-form-label">Birth Date</label>
+                                <input type="date" class="form-control admin-form-input" id="editBirthDate" name="BirthDate" />
+                                <div class="invalid-feedback d-block d-none" data-error-for="BirthDate"></div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="editEmail" class="form-label admin-form-label">Email Address <span class="text-danger">*</span></label>
+                            <input type="email" class="form-control admin-form-input" id="editEmail" name="Email" maxlength="120" required />
+                            <div class="invalid-feedback d-block d-none" data-error-for="Email"></div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-12 col-sm-6">
+                                <label for="editAccountStatus" class="form-label admin-form-label">Account Status</label>
+                                <select class="form-select admin-form-input" id="editAccountStatus" name="AccountStatus">
+                                    <option value="Active">Active</option>
+                                    <option value="Deactive">Deactive</option>
+                                </select>
+                                <div class="invalid-feedback d-block d-none" data-error-for="AccountStatus"></div>
+                            </div>
+                            <div class="col-12 col-sm-6">
+                                <label for="editTier" class="form-label admin-form-label">Membership Tier</label>
+                                <select class="form-select admin-form-input" id="editTier" name="Tier">
+                                    <option value="Bronze">Bronze</option>
+                                    <option value="Silver">Silver</option>
+                                    <option value="Gold">Gold</option>
+                                    <option value="Platinum">Platinum</option>
+                                </select>
+                                <div class="invalid-feedback d-block d-none" data-error-for="Tier"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="editNewPassword" class="form-label admin-form-label">
+                                New Password <span class="fw-normal text-muted">(optional)</span>
+                            </label>
+                            <div class="login-input-wrap">
+                                <input type="password" class="form-control admin-form-input login-input-password" id="editNewPassword" name="NewPassword" placeholder="Leave blank to keep current password" maxlength="100" autocomplete="new-password" />
+                                <button type="button" class="login-eye-btn member-eye-toggle" data-target="editNewPassword" aria-label="Show password">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                                        <circle cx="12" cy="12" r="3" />
+                                    </svg>
+                                </button>
+                            </div>
+                            <div class="invalid-feedback d-block d-none" data-error-for="NewPassword"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer admin-modal-footer">
+                    <button type="button" class="btn btn-members-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" id="editMemberSubmitBtn" class="btn btn-primary-brand members-primary-btn">
+                        <span id="editMemberSpinner" class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                        <span id="editMemberSubmitText">Save changes</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script id="members-initial-data" type="application/json">@Html.Raw(initialDataJson)</script>
+
+@section Scripts {
+    <script src="~/js/members.js" asp-append-version="true"></script>
+}

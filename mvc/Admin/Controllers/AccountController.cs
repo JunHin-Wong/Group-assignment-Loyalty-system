@@ -33,6 +33,7 @@ public class AccountController : Controller
         if (model.Username.Trim() == AdminUsername && model.Password == AdminPassword)
         {
             HttpContext.Session.SetString("AdminUser", AdminUsername);
+            TempData["SuccessTitle"] = "Welcome back!";
             TempData["SuccessMessage"] = "Login successful! Welcome, Admin.";
             return RedirectToAction("Index", "Home");
         }
