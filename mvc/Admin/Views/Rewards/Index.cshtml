@@ -1,27 +1,831 @@
+@using System.Text.Json
+@model LoyaltySystem.Admin.Models.RewardsPageViewModel
 @{
     ViewData["Title"] = "Rewards";
+    bool isRewardsTab = string.Equals(Model.ActiveTab, "rewards", StringComparison.OrdinalIgnoreCase);
+    string refreshUrl = Url.Action("Refresh", "Rewards", new { tab = Model.ActiveTab }) ?? "/Rewards/Refresh";
+    string defaultExpiry = DateTime.Today.AddMonths(1).ToString("yyyy-MM-dd");
+    int activeTabTotal = isRewardsTab ? Model.TotalRewards : Model.TotalVouchers;
+    string activeItemWord = isRewardsTab
+        ? (activeTabTotal == 1 ? "reward" : "rewards")
+        : (activeTabTotal == 1 ? "voucher" : "vouchers");
+    string? tempError = TempData["ErrorMessage"]?.ToString();
 }
 
+<!-- Page Header -->
 <div class="admin-page-header">
     <div>
         <div class="admin-page-eyebrow">Admin Portal</div>
-        <h1 class="admin-page-title">Rewards</h1>
-        <p class="admin-page-subtitle">Manage customer vouchers and redeemable loyalty rewards.</p>
+        <h1 class="admin-page-title">Rewards &amp; Vouchers</h1>
+        <p class="admin-page-subtitle">Add and edit customer vouchers and redeemable loyalty rewards.</p>
+    </div>
+
+    <div class="members-header-actions">
+        <span class="dashboard-updated-text d-none d-sm-inline">
+            Last updated: @Model.LastUpdated.ToString("HH:mm:ss")
+        </span>
+
+        <button type="button"
+                id="rewardsRefreshBtn"
+                class="btn btn-members-secondary"
+                data-refresh-url="@refreshUrl">
+            <svg id="rewardsRefreshIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                <polyline points="21 3 21 9 15 9" />
+            </svg>
+            <span id="rewardsRefreshBtnText">Refresh</span>
+        </button>
+
+        @if (isRewardsTab)
+        {
+            <button type="button"
+                    class="btn btn-primary-brand members-primary-btn"
+                    data-bs-toggle="modal"
+                    data-bs-target="#addRewardModal">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+                <span>Add reward</span>
+            </button>
+        }
+        else
+        {
+            <button type="button"
+                    class="btn btn-primary-brand members-primary-btn"
+                    data-bs-toggle="modal"
+                    data-bs-target="#addVoucherModal">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+                <span>Add voucher</span>
+            </button>
+        }
     </div>
 </div>
 
-<div class="admin-card">
-    <div class="admin-empty-state">
+<!-- API or Action Error Banner -->
+@if (Model.HasError)
+{
+    <div class="alert alert-danger dashboard-alert-card" role="alert">
+        <div>
+            <strong>Unable to load data.</strong>
+            <span class="ms-1">@Model.ErrorMessage</span>
+        </div>
+        <a href="@refreshUrl" class="btn btn-outline-danger" style="min-height: 44px;">Retry</a>
+    </div>
+}
+
+@if (!string.IsNullOrWhiteSpace(tempError))
+{
+    <div class="alert alert-danger dashboard-alert-card" role="alert">
+        <div>
+            <strong>Action failed:</strong>
+            <span class="ms-1">@tempError</span>
+        </div>
+    </div>
+}
+
+<!-- 3 Simple Summary Cards (shows Vouchers stats on Vouchers tab, Rewards stats on Rewards tab) -->
+<section class="members-kpi-grid" aria-label="@(isRewardsTab ? "Rewards summary" : "Vouchers summary")">
+    @if (isRewardsTab)
+    {
+        <div class="admin-card dashboard-kpi-card">
+            <div class="dashboard-kpi-label">Total Rewards</div>
+            <div class="dashboard-kpi-row">
+                <span class="dashboard-kpi-value">@Model.TotalRewards.ToString("N0")</span>
+                <span class="dashboard-kpi-pill dashboard-kpi-pill-brand">All rewards</span>
+            </div>
+            <div class="dashboard-kpi-sub">All loyalty rewards in the system</div>
+        </div>
+
+        <div class="admin-card dashboard-kpi-card">
+            <div class="dashboard-kpi-label">Active Rewards</div>
+            <div class="dashboard-kpi-row">
+                <span class="dashboard-kpi-value dashboard-kpi-value-success">@Model.ActiveRewards.ToString("N0")</span>
+                <span class="dashboard-kpi-pill dashboard-kpi-pill-success">Active</span>
+            </div>
+            <div class="dashboard-kpi-sub">Available for customers to redeem</div>
+        </div>
+
+        <div class="admin-card dashboard-kpi-card">
+            <div class="dashboard-kpi-label">Expired Rewards</div>
+            <div class="dashboard-kpi-row">
+                <span class="dashboard-kpi-value dashboard-kpi-value-accent">@Model.ExpiredRewards.ToString("N0")</span>
+                <span class="dashboard-kpi-pill dashboard-kpi-pill-warn">Expired</span>
+            </div>
+            <div class="dashboard-kpi-sub">Past expiry date or inactive</div>
+        </div>
+    }
+    else
+    {
+        <div class="admin-card dashboard-kpi-card">
+            <div class="dashboard-kpi-label">Total Vouchers</div>
+            <div class="dashboard-kpi-row">
+                <span class="dashboard-kpi-value">@Model.TotalVouchers.ToString("N0")</span>
+                <span class="dashboard-kpi-pill dashboard-kpi-pill-brand">All vouchers</span>
+            </div>
+            <div class="dashboard-kpi-sub">All vouchers available in the system</div>
+        </div>
+
+        <div class="admin-card dashboard-kpi-card">
+            <div class="dashboard-kpi-label">Active Vouchers</div>
+            <div class="dashboard-kpi-row">
+                <span class="dashboard-kpi-value dashboard-kpi-value-success">@Model.ActiveVouchers.ToString("N0")</span>
+                <span class="dashboard-kpi-pill dashboard-kpi-pill-success">Active</span>
+            </div>
+            <div class="dashboard-kpi-sub">Ready for POS cashier assignment</div>
+        </div>
+
+        <div class="admin-card dashboard-kpi-card">
+            <div class="dashboard-kpi-label">Expired Vouchers</div>
+            <div class="dashboard-kpi-row">
+                <span class="dashboard-kpi-value dashboard-kpi-value-accent">@Model.ExpiredVouchers.ToString("N0")</span>
+                <span class="dashboard-kpi-pill dashboard-kpi-pill-warn">Expired</span>
+            </div>
+            <div class="dashboard-kpi-sub">Past expiry date or inactive</div>
+        </div>
+    }
+</section>
+
+<!-- Main Vouchers & Rewards Directory Card -->
+<section class="admin-card members-table-card" aria-label="Vouchers and rewards list">
+
+    <!-- 2 Simple Tabs: Vouchers | Rewards -->
+    <div class="rewards-tabs" role="tablist" aria-label="Switch between vouchers and rewards">
+        <a class="rewards-tab-link @(!isRewardsTab ? "is-active" : "")"
+           asp-controller="Rewards"
+           asp-action="Index"
+           asp-route-tab="vouchers"
+           role="tab"
+           aria-selected="@(!isRewardsTab ? "true" : "false")">
+            <span>Vouchers</span>
+            <span class="rewards-tab-count">@Model.TotalVouchers</span>
+        </a>
+
+        <a class="rewards-tab-link @(isRewardsTab ? "is-active" : "")"
+           asp-controller="Rewards"
+           asp-action="Index"
+           asp-route-tab="rewards"
+           role="tab"
+           aria-selected="@(isRewardsTab ? "true" : "false")">
+            <span>Rewards</span>
+            <span class="rewards-tab-count">@Model.TotalRewards</span>
+        </a>
+    </div>
+
+    <!-- Live Search Toolbar (No Search Button) -->
+    <div class="members-toolbar">
+        <div class="members-search-wrap">
+            <span class="members-search-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+            </span>
+            <input type="text"
+                   id="rewardsLiveSearchInput"
+                   class="form-control members-search-input"
+                   placeholder="@(isRewardsTab ? "Search reward name or description..." : "Search voucher name, discount, or description...")"
+                   autocomplete="off"
+                   aria-label="Live search vouchers or rewards" />
+            <button type="button"
+                    id="rewardsLiveSearchClear"
+                    class="members-search-clear d-none"
+                    aria-label="Clear search">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+            </button>
+        </div>
+
+        <span id="rewardsResultsBadge"
+              class="members-results-badge"
+              data-singular="@(isRewardsTab ? "reward" : "voucher")"
+              data-plural="@(isRewardsTab ? "rewards" : "vouchers")">
+            @activeTabTotal @activeItemWord
+        </span>
+    </div>
+
+    @if (!isRewardsTab)
+    {
+        <!-- ==================== TAB 1: VOUCHERS (A3) ==================== -->
+        @if (Model.Vouchers.Count > 0)
+        {
+            <div id="rewardsTableWrapper" class="table-responsive">
+                <table class="table members-table mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="ps-4">Voucher Name</th>
+                            <th scope="col">Discount</th>
+                            <th scope="col">Expiry Date</th>
+                            <th scope="col">Status</th>
+                            <th scope="col" class="text-end pe-4">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rewardsTableBody">
+                        @foreach (var item in Model.Vouchers)
+                        {
+                            <tr class="rewards-searchable-row" data-search="@item.SearchText">
+                                <td class="ps-4">
+                                    <div class="members-name-text">@item.Name</div>
+                                    <div class="rewards-desc-sub">@item.Description</div>
+                                </td>
+                                <td class="text-nowrap">
+                                    <span class="rewards-discount-badge">@item.Discount</span>
+                                </td>
+                                <td class="text-nowrap">
+                                    <div class="points-date-main">@item.ExpireDateDisplay</div>
+                                </td>
+                                <td class="text-nowrap">
+                                    <span class="members-status-pill @(item.IsExpired ? "is-deactive" : "is-active")">@item.Status</span>
+                                </td>
+                                <td class="text-end pe-4 text-nowrap">
+                                    <div class="members-row-actions">
+                                        <button type="button"
+                                                class="btn btn-table-detail rewards-detail-btn"
+                                                data-kind="Voucher"
+                                                data-id="@item.Id"
+                                                data-name="@item.Name"
+                                                data-status="@item.Status"
+                                                data-expired="@(item.IsExpired ? "true" : "false")"
+                                                data-value-label="Discount"
+                                                data-value="@item.Discount"
+                                                data-expiry="@item.ExpireDateDisplay"
+                                                data-created="@item.CreatedDisplay"
+                                                data-desc="@item.Description"
+                                                data-code="@item.RewardId"
+                                                data-image="">
+                                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                                                <circle cx="12" cy="12" r="3" />
+                                            </svg>
+                                            <span>Detail</span>
+                                        </button>
+
+                                        <button type="button"
+                                                class="btn btn-table-edit edit-voucher-btn"
+                                                data-id="@item.Id"
+                                                data-name="@item.Name"
+                                                data-desc="@item.Description"
+                                                data-discount="@(item.Discount == "—" ? "" : item.Discount)"
+                                                data-expiry="@item.ExpireDateInput"
+                                                data-status="@item.Status">
+                                            Edit
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else if (!Model.HasError)
+        {
+            <div class="admin-empty-state">
+                <div class="admin-empty-icon" aria-hidden="true">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="20 12 20 22 4 22 4 12" />
+                        <rect x="2" y="7" width="20" height="5" />
+                        <line x1="12" y1="22" x2="12" y2="7" />
+                        <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" />
+                        <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" />
+                    </svg>
+                </div>
+                <h2 class="h5 fw-bold mb-1">No vouchers yet</h2>
+                <p class="text-muted mb-3">Create your first restaurant voucher so cashiers can assign it in the POS.</p>
+                <button type="button" class="btn btn-primary-brand members-primary-btn" data-bs-toggle="modal" data-bs-target="#addVoucherModal">
+                    <span>+ Add voucher</span>
+                </button>
+            </div>
+        }
+    }
+    else
+    {
+        <!-- ==================== TAB 2: REWARDS (A4*) ==================== -->
+        @if (Model.Rewards.Count > 0)
+        {
+            <div id="rewardsTableWrapper" class="table-responsive">
+                <table class="table members-table mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="ps-4">Reward</th>
+                            <th scope="col">Points Needed</th>
+                            <th scope="col">Expiry Date</th>
+                            <th scope="col">Status</th>
+                            <th scope="col" class="text-end pe-4">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rewardsTableBody">
+                        @foreach (var item in Model.Rewards)
+                        {
+                            <tr class="rewards-searchable-row" data-search="@item.SearchText">
+                                <td class="ps-4">
+                                    <div class="rewards-name-with-thumb">
+                                        @if (item.HasImage)
+                                        {
+                                            <img src="@item.ImageDisplayUrl"
+                                                 alt="@item.Name"
+                                                 class="reward-list-thumb"
+                                                 onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');" />
+                                            <span class="reward-list-thumb-empty d-none" aria-hidden="true">No Img</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="reward-list-thumb-empty" aria-hidden="true">No Img</span>
+                                        }
+
+                                        <div class="min-w-0">
+                                            <div class="members-name-text">@item.Name</div>
+                                            <div class="rewards-desc-sub">@item.Description</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="text-nowrap">
+                                    <span class="points-badge">@item.PointsNeeded.ToString("N0") pts</span>
+                                </td>
+                                <td class="text-nowrap">
+                                    <div class="points-date-main">@item.ExpireDateDisplay</div>
+                                </td>
+                                <td class="text-nowrap">
+                                    <span class="members-status-pill @(item.IsExpired ? "is-deactive" : "is-active")">@item.Status</span>
+                                </td>
+                                <td class="text-end pe-4 text-nowrap">
+                                    <div class="members-row-actions">
+                                        <button type="button"
+                                                class="btn btn-table-detail rewards-detail-btn"
+                                                data-kind="Reward"
+                                                data-id="@item.Id"
+                                                data-name="@item.Name"
+                                                data-status="@item.Status"
+                                                data-expired="@(item.IsExpired ? "true" : "false")"
+                                                data-value-label="Points Needed"
+                                                data-value="@item.PointsNeeded.ToString("N0") points"
+                                                data-expiry="@item.ExpireDateDisplay"
+                                                data-created="@item.CreatedDisplay"
+                                                data-desc="@item.Description"
+                                                data-code="@item.RewardId"
+                                                data-image="@item.ImageDisplayUrl">
+                                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                                                <circle cx="12" cy="12" r="3" />
+                                            </svg>
+                                            <span>Detail</span>
+                                        </button>
+
+                                        <button type="button"
+                                                class="btn btn-table-edit edit-reward-btn"
+                                                data-id="@item.Id"
+                                                data-name="@item.Name"
+                                                data-desc="@item.Description"
+                                                data-points="@item.PointsNeeded"
+                                                data-expiry="@item.ExpireDateInput"
+                                                data-status="@item.Status"
+                                                data-image="@item.ImageDisplayUrl"
+                                                data-image-name="@item.ImageName">
+                                            Edit
+                                        </button>
+
+                                        <button type="button"
+                                                class="btn btn-table-delete delete-reward-btn"
+                                                data-id="@item.Id"
+                                                data-name="@item.Name">
+                                            Delete
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else if (!Model.HasError)
+        {
+            <div class="admin-empty-state">
+                <div class="admin-empty-icon" aria-hidden="true">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="20 12 20 22 4 22 4 12" />
+                        <rect x="2" y="7" width="20" height="5" />
+                        <line x1="12" y1="22" x2="12" y2="7" />
+                        <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" />
+                        <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" />
+                    </svg>
+                </div>
+                <h2 class="h5 fw-bold mb-1">No rewards yet</h2>
+                <p class="text-muted mb-3">Add loyalty rewards that customers can redeem using their points.</p>
+                <button type="button" class="btn btn-primary-brand members-primary-btn" data-bs-toggle="modal" data-bs-target="#addRewardModal">
+                    <span>+ Add reward</span>
+                </button>
+            </div>
+        }
+    }
+
+    <!-- Live Search Empty State (shown by rewards.js when 0 rows match) -->
+    <div id="rewardsEmptySearch" class="admin-empty-state d-none">
         <div class="admin-empty-icon" aria-hidden="true">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="20 12 20 22 4 22 4 12" />
-                <rect x="2" y="7" width="20" height="5" />
-                <line x1="12" y1="22" x2="12" y2="7" />
-                <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" />
-                <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" />
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
             </svg>
         </div>
-        <h2 class="h5 fw-bold mb-2">Vouchers &amp; rewards ready</h2>
-        <p class="text-muted mb-0">Voucher management (A3) and rewards management (A4*) will be connected here.</p>
+        <h2 class="h5 fw-bold mb-1">No matching @(isRewardsTab ? "rewards" : "vouchers")</h2>
+        <p class="text-muted mb-3">Try typing a different name or keyword.</p>
+        <button type="button" id="rewardsResetSearchBtn" class="btn btn-outline-brand px-4 fw-semibold">
+            Clear search
+        </button>
+    </div>
+</section>
+
+<!-- Hidden form submitted only after SweetAlert2 Delete Confirmation (A4*) -->
+<form id="deleteRewardForm" asp-controller="Rewards" asp-action="DeleteReward" method="post" class="d-none">
+    @Html.AntiForgeryToken()
+    <input type="hidden" id="deleteRewardIdInput" name="id" value="" />
+</form>
+
+<!-- =========================================================================
+     DETAIL MODAL (Same style as Point Records Detail Modal — click anywhere to close)
+     ========================================================================= -->
+<div class="modal fade" id="rewardDetailModal" tabindex="-1" aria-labelledby="rewardDetailModalLabel" aria-hidden="true" data-bs-backdrop="true" data-bs-keyboard="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content admin-modal member-detail-dismiss-surface" title="Click anywhere or press × to close">
+            <div class="modal-header admin-modal-header admin-modal-header-tinted">
+                <div class="d-flex align-items-center gap-3 min-w-0">
+                    <span id="rewardDetailAvatar" class="members-avatar members-avatar-lg" aria-hidden="true">V</span>
+                    <div class="min-w-0">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <h2 class="modal-title h5 fw-extrabold mb-0 text-truncate" id="rewardDetailModalLabel">Item detail</h2>
+                            <span id="rewardDetailStatusBadge" class="members-status-pill is-active">Active</span>
+                        </div>
+                        <div id="rewardDetailRecordNum" class="small text-muted mt-1">—</div>
+                    </div>
+                </div>
+                <button type="button" class="admin-modal-close-btn" data-bs-dismiss="modal" aria-label="Close details">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="modal-body p-4">
+                <!-- Reward Image Preview (only shown if the reward has an image) -->
+                <div id="rewardDetailImgWrap" class="reward-detail-img-wrap mb-3 d-none">
+                    <img id="rewardDetailImg" src="" alt="Reward image" class="reward-detail-img" />
+                </div>
+
+                <div class="member-detail-grid">
+                    <div class="member-detail-item">
+                        <div class="member-detail-label">Type</div>
+                        <div id="rewardDetailType" class="member-detail-value">—</div>
+                    </div>
+                    <div class="member-detail-item">
+                        <div id="rewardDetailValueLabel" class="member-detail-label">Discount</div>
+                        <div id="rewardDetailValue" class="member-detail-value points-detail-highlight">—</div>
+                    </div>
+                    <div class="member-detail-item">
+                        <div class="member-detail-label">Expiry Date</div>
+                        <div id="rewardDetailExpiry" class="member-detail-value">—</div>
+                    </div>
+                    <div class="member-detail-item">
+                        <div class="member-detail-label">Created Date</div>
+                        <div id="rewardDetailCreated" class="member-detail-value">—</div>
+                    </div>
+                    <div class="member-detail-item points-detail-full">
+                        <div class="member-detail-label">Description</div>
+                        <div id="rewardDetailDesc" class="member-detail-value text-break">—</div>
+                    </div>
+                    <div class="member-detail-item points-detail-full">
+                        <div class="member-detail-label">System Code (RewardId)</div>
+                        <div id="rewardDetailCode" class="member-detail-value members-phone text-break">—</div>
+                    </div>
+                </div>
+
+                <div class="text-center mt-3 pt-2">
+                    <span class="small text-muted">Click anywhere or press <strong>&times;</strong> to close</span>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
+
+<!-- =========================================================================
+     ADD VOUCHER MODAL (A3 — SweetAlert2 double-confirmation before submit)
+     ========================================================================= -->
+<div class="modal fade" id="addVoucherModal" tabindex="-1" aria-labelledby="addVoucherModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-focus="false">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content admin-modal">
+            <div class="modal-header admin-modal-header">
+                <div>
+                    <div class="admin-page-eyebrow">New Voucher</div>
+                    <h2 class="modal-title h5 fw-extrabold mb-0" id="addVoucherModalLabel">Add voucher</h2>
+                </div>
+                <button type="button" class="admin-modal-close-btn" data-bs-dismiss="modal" aria-label="Close">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+
+            <form id="addVoucherForm" asp-controller="Rewards" asp-action="CreateVoucher" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label for="addVoucherName" class="form-label admin-form-label">Voucher Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control admin-form-input" id="addVoucherName" name="Name" placeholder="e.g. G1 RM5 Off Lunch" maxlength="120" required />
+                        <div class="form-text small">Shared API tip: Prefix with your group number (e.g. <strong>G1 RM5 Off</strong>).</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="addVoucherDesc" class="form-label admin-form-label">Description <span class="text-danger">*</span></label>
+                        <textarea class="form-control admin-form-input" id="addVoucherDesc" name="Description" rows="2" placeholder="e.g. Valid for dine-in bills RM20 and above" maxlength="500" required></textarea>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-sm-6">
+                            <label for="addVoucherDiscount" class="form-label admin-form-label">Discount <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control admin-form-input" id="addVoucherDiscount" name="Discount" placeholder="e.g. RM5 Off or 10% Off" maxlength="80" required />
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label for="addVoucherExpiry" class="form-label admin-form-label">Expiry Date <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control admin-form-input" id="addVoucherExpiry" name="ExpireDate" value="@defaultExpiry" required />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="addVoucherStatus" class="form-label admin-form-label">Status</label>
+                        <select class="form-select admin-form-input" id="addVoucherStatus" name="Status">
+                            <option value="Active" selected>Active</option>
+                            <option value="Expired">Expired</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="modal-footer admin-modal-footer">
+                    <button type="button" class="btn btn-members-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary-brand members-primary-btn js-submit-btn">
+                        <span class="spinner-border spinner-border-sm d-none js-submit-spinner" role="status" aria-hidden="true"></span>
+                        <span class="js-submit-text">Add voucher</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================================================
+     EDIT VOUCHER MODAL (A3)
+     ========================================================================= -->
+<div class="modal fade" id="editVoucherModal" tabindex="-1" aria-labelledby="editVoucherModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-focus="false">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content admin-modal">
+            <div class="modal-header admin-modal-header">
+                <div>
+                    <div class="admin-page-eyebrow">Update Voucher</div>
+                    <h2 class="modal-title h5 fw-extrabold mb-0" id="editVoucherModalLabel">Edit voucher</h2>
+                </div>
+                <button type="button" class="admin-modal-close-btn" data-bs-dismiss="modal" aria-label="Close">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+
+            <form id="editVoucherForm" asp-controller="Rewards" asp-action="EditVoucher" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="editVoucherId" name="Id" />
+
+                <div class="modal-body p-4">
+                    <div class="member-edit-meta-bar mb-3">
+                        <span>Voucher <strong id="editVoucherMetaId">#0</strong></span>
+                        <span class="member-edit-meta-note">Edit only your group's records</span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="editVoucherName" class="form-label admin-form-label">Voucher Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control admin-form-input" id="editVoucherName" name="Name" maxlength="120" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="editVoucherDesc" class="form-label admin-form-label">Description <span class="text-danger">*</span></label>
+                        <textarea class="form-control admin-form-input" id="editVoucherDesc" name="Description" rows="2" maxlength="500" required></textarea>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-sm-6">
+                            <label for="editVoucherDiscount" class="form-label admin-form-label">Discount <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control admin-form-input" id="editVoucherDiscount" name="Discount" maxlength="80" required />
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label for="editVoucherExpiry" class="form-label admin-form-label">Expiry Date <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control admin-form-input" id="editVoucherExpiry" name="ExpireDate" required />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="editVoucherStatus" class="form-label admin-form-label">Status</label>
+                        <select class="form-select admin-form-input" id="editVoucherStatus" name="Status">
+                            <option value="Active">Active</option>
+                            <option value="Expired">Expired</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="modal-footer admin-modal-footer">
+                    <button type="button" class="btn btn-members-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary-brand members-primary-btn js-submit-btn">
+                        <span class="spinner-border spinner-border-sm d-none js-submit-spinner" role="status" aria-hidden="true"></span>
+                        <span class="js-submit-text">Save changes</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================================================
+     ADD REWARD MODAL (A4* — Optional Image Upload + SweetAlert2 double-confirm)
+     ========================================================================= -->
+<div class="modal fade" id="addRewardModal" tabindex="-1" aria-labelledby="addRewardModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-focus="false">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content admin-modal">
+            <div class="modal-header admin-modal-header">
+                <div>
+                    <div class="admin-page-eyebrow">New Reward</div>
+                    <h2 class="modal-title h5 fw-extrabold mb-0" id="addRewardModalLabel">Add reward</h2>
+                </div>
+                <button type="button" class="admin-modal-close-btn" data-bs-dismiss="modal" aria-label="Close">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+
+            <form id="addRewardForm" asp-controller="Rewards" asp-action="CreateReward" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <div class="modal-body p-4">
+                    <!-- Image Upload & Live Preview -->
+                    <div class="mb-3">
+                        <label for="addRewardImageFile" class="form-label admin-form-label">Reward Image <span class="fw-normal text-muted">(optional)</span></label>
+                        <div class="reward-img-upload-box">
+                            <img id="addRewardPreviewImg" src="" alt="Selected reward image preview" class="reward-modal-preview-img d-none" />
+                            <div id="addRewardPreviewEmpty" class="reward-modal-preview-empty">No Img</div>
+                            <div class="reward-img-upload-info">
+                                <div id="addRewardPreviewCaption" class="small fw-semibold text-truncate mb-1">No image chosen</div>
+                                <input type="file" class="form-control form-control-sm" id="addRewardImageFile" name="ImageFile" accept="image/*" />
+                                <div class="form-text small mt-1">JPG, PNG, GIF, or WebP (max 5 MB).</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="addRewardName" class="form-label admin-form-label">Reward Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control admin-form-input" id="addRewardName" name="Name" placeholder="e.g. G1 Free Iced Lemon Tea" maxlength="120" required />
+                        <div class="form-text small">Shared API tip: Prefix with your group number (e.g. <strong>G1 Free Drink</strong>).</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="addRewardDesc" class="form-label admin-form-label">Description <span class="text-danger">*</span></label>
+                        <textarea class="form-control admin-form-input" id="addRewardDesc" name="Description" rows="2" placeholder="e.g. Show QR code at counter to redeem one drink" maxlength="500" required></textarea>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-sm-6">
+                            <label for="addRewardPoints" class="form-label admin-form-label">Points Needed <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control admin-form-input" id="addRewardPoints" name="PointsNeeded" min="1" max="1000000" value="50" required />
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label for="addRewardExpiry" class="form-label admin-form-label">Expiry Date <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control admin-form-input" id="addRewardExpiry" name="ExpireDate" value="@defaultExpiry" required />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="addRewardStatus" class="form-label admin-form-label">Status</label>
+                        <select class="form-select admin-form-input" id="addRewardStatus" name="Status">
+                            <option value="Active" selected>Active</option>
+                            <option value="Expired">Expired</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="modal-footer admin-modal-footer">
+                    <button type="button" class="btn btn-members-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary-brand members-primary-btn js-submit-btn">
+                        <span class="spinner-border spinner-border-sm d-none js-submit-spinner" role="status" aria-hidden="true"></span>
+                        <span class="js-submit-text">Add reward</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================================================
+     EDIT REWARD MODAL (A4* — Shows Current Image + Optional Replacement Upload)
+     ========================================================================= -->
+<div class="modal fade" id="editRewardModal" tabindex="-1" aria-labelledby="editRewardModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-focus="false">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content admin-modal">
+            <div class="modal-header admin-modal-header">
+                <div>
+                    <div class="admin-page-eyebrow">Update Reward</div>
+                    <h2 class="modal-title h5 fw-extrabold mb-0" id="editRewardModalLabel">Edit reward</h2>
+                </div>
+                <button type="button" class="admin-modal-close-btn" data-bs-dismiss="modal" aria-label="Close">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+
+            <form id="editRewardForm" asp-controller="Rewards" asp-action="EditReward" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="editRewardId" name="Id" />
+
+                <div class="modal-body p-4">
+                    <div class="member-edit-meta-bar mb-3">
+                        <span>Reward <strong id="editRewardMetaId">#0</strong></span>
+                        <span class="member-edit-meta-note">Edit only your group's records</span>
+                    </div>
+
+                    <!-- Current Image Preview + Optional Replacement Upload -->
+                    <div class="mb-3">
+                        <label for="editRewardImageFile" class="form-label admin-form-label">Current Reward Image</label>
+                        <div class="reward-img-upload-box">
+                            <img id="editRewardPreviewImg" src="" alt="Current reward image" class="reward-modal-preview-img d-none" />
+                            <div id="editRewardPreviewEmpty" class="reward-modal-preview-empty">No Img</div>
+                            <div class="reward-img-upload-info">
+                                <div id="editRewardPreviewCaption" class="small fw-semibold text-truncate mb-1">No image uploaded yet</div>
+                                <input type="file" class="form-control form-control-sm" id="editRewardImageFile" name="ImageFile" accept="image/*" />
+                                <div class="form-text small mt-1">Leave empty to keep the current image.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="editRewardName" class="form-label admin-form-label">Reward Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control admin-form-input" id="editRewardName" name="Name" maxlength="120" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="editRewardDesc" class="form-label admin-form-label">Description <span class="text-danger">*</span></label>
+                        <textarea class="form-control admin-form-input" id="editRewardDesc" name="Description" rows="2" maxlength="500" required></textarea>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-sm-6">
+                            <label for="editRewardPoints" class="form-label admin-form-label">Points Needed <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control admin-form-input" id="editRewardPoints" name="PointsNeeded" min="1" max="1000000" required />
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label for="editRewardExpiry" class="form-label admin-form-label">Expiry Date <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control admin-form-input" id="editRewardExpiry" name="ExpireDate" required />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="editRewardStatus" class="form-label admin-form-label">Status</label>
+                        <select class="form-select admin-form-input" id="editRewardStatus" name="Status">
+                            <option value="Active">Active</option>
+                            <option value="Expired">Expired</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="modal-footer admin-modal-footer">
+                    <button type="button" class="btn btn-members-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary-brand members-primary-btn js-submit-btn">
+                        <span class="spinner-border spinner-border-sm d-none js-submit-spinner" role="status" aria-hidden="true"></span>
+                        <span class="js-submit-text">Save changes</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/rewards.js" asp-append-version="true"></script>
+
+    @if (ViewBag.RefreshErrorMessage != null)
+    {
+        string errTitle = ViewBag.RefreshErrorTitle?.ToString() ?? "Refresh Failed";
+        string errText = ViewBag.RefreshErrorMessage.ToString() ?? "Unable to load vouchers and rewards.";
+        <script>
+            Swal.fire({
+                icon: "error",
+                title: @Html.Raw(JsonSerializer.Serialize(errTitle)),
+                text: @Html.Raw(JsonSerializer.Serialize(errText)),
+                confirmButtonColor: "#D95D39"
+            });
+        </script>
+    }
+}

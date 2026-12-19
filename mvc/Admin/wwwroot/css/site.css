@@ -1922,3 +1922,194 @@ body {
     grid-column: span 2;
   }
 }
+
+/* ==========================================================================
+   Admin Rewards & Vouchers Page Styles (A3 & A4*)
+   ========================================================================== */
+
+.rewards-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.25rem 0;
+  border-bottom: 1px solid var(--border-warm);
+  background-color: #ffffff;
+  overflow-x: auto;
+}
+
+.rewards-tab-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border-bottom: 3px solid transparent;
+  color: var(--ink-muted);
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.rewards-tab-link:hover {
+  color: var(--ink-primary);
+}
+
+.rewards-tab-link.is-active {
+  color: var(--brand-primary);
+  border-bottom-color: var(--brand-primary);
+}
+
+.rewards-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.12rem 0.55rem;
+  border-radius: 999px;
+  background-color: var(--surface-canvas);
+  color: var(--ink-muted);
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.rewards-tab-link.is-active .rewards-tab-count {
+  background-color: #FCECE7;
+  color: var(--brand-primary);
+}
+
+.rewards-desc-sub {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  margin-top: 2px;
+  max-width: 380px;
+  white-space: normal;
+}
+
+.rewards-discount-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.28rem 0.72rem;
+  border-radius: 999px;
+  background-color: #FCECE7;
+  color: var(--brand-primary);
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.rewards-name-with-thumb {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.reward-list-thumb {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid var(--border-warm);
+  background-color: var(--surface-canvas);
+  flex-shrink: 0;
+}
+
+.reward-list-thumb-empty {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  border: 1px dashed var(--border-input);
+  background-color: var(--surface-canvas);
+  color: var(--ink-icon);
+  font-size: 0.68rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.reward-img-upload-box {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.75rem;
+  border-radius: 12px;
+  background-color: var(--surface-canvas);
+  border: 1px solid var(--border-warm);
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.reward-img-upload-info {
+  min-width: 0;
+  flex: 1 1 0;
+  overflow: hidden;
+}
+
+.reward-img-upload-info input[type="file"] {
+  max-width: 100%;
+  min-height: 38px;
+}
+
+.reward-modal-preview-img {
+  width: 68px;
+  height: 68px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid var(--border-input);
+  background-color: #ffffff;
+  flex-shrink: 0;
+}
+
+.reward-modal-preview-empty {
+  width: 68px;
+  height: 68px;
+  border-radius: 10px;
+  border: 1px dashed #E38B70;
+  background-color: #FCECE7;
+  color: var(--brand-primary);
+  font-size: 0.72rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.reward-detail-img-wrap {
+  padding: 0.75rem;
+  border-radius: 12px;
+  background-color: var(--surface-canvas);
+  border: 1px solid var(--border-warm);
+  text-align: center;
+}
+
+.reward-detail-img {
+  max-height: 170px;
+  max-width: 100%;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.btn-table-delete {
+  min-height: 44px;
+  padding: 0.4rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid #FCA5A5;
+  background-color: #ffffff;
+  color: #DC2626;
+  font-size: 0.82rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-table-delete:hover,
+.btn-table-delete:focus-visible {
+  background-color: #FEF2F2;
+  border-color: #DC2626;
+  color: #B91C1C;
+}
