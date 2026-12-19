@@ -1,0 +1,41 @@
+.login-container {
+  max-width: 420px;
+  margin: 40px auto 0;
+}
+
+.login-title {
+  margin: 0 0 6px;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--ion-color-primary);
+  text-align: center;
+}
+
+.login-subtitle {
+  margin: 0 0 24px;
+  font-size: 14px;
+  color: var(--ion-color-medium);
+  text-align: center;
+}
+
+.form-item {
+  margin-bottom: 16px;
+  --min-height: 44px;
+}
+
+.error-text p {
+  margin: 4px 0 12px;
+  font-size: 14px;
+}
+
+.login-button {
+  margin-top: 8px;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.btn-spinner {
+  margin-right: 8px;
+  width: 18px;
+  height: 18px;
+}
