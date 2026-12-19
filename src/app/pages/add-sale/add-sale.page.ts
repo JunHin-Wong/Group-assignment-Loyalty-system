@@ -98,6 +98,7 @@ export class AddSalePage implements OnInit {
           Amount: amount,
           PhoneNumber: customer.PhoneNumber,
           PaymentMethod: 'Cash',
+          ReceiptXaml: '',
           UseStampDiscount: false,
           DiscountAmount: 0,
           GrandAmount: amount,

@@ -1,4 +1,4 @@
-import { Component, OnDestroy } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 import { Html5Qrcode } from 'html5-qrcode';
 import { finalize } from 'rxjs/operators';
@@ -25,7 +25,8 @@ export class FindCustomerPage implements OnDestroy {
   constructor(
     private posApi: PosApiService,
     private posState: PosStateService,
-    private router: Router
+    private router: Router,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnDestroy(): void {
@@ -108,33 +109,42 @@ export class FindCustomerPage implements OnDestroy {
       });
   }
 
-  onFindByPhone(): void {
-    const phone = this.phoneInput.trim();
-    if (!phone || this.isLoading) {
-      return;
-    }
-
-    this.isLoading = true;
-    this.notFound = false;
-    this.errorMessage = '';
-    this.foundCustomer = null;
-
-    this.posApi
-      .findMemberByPhone(phone)
-      .pipe(finalize(() => (this.isLoading = false)))
-      .subscribe({
-        next: (customer) => {
-          if (customer && (customer.PhoneNumber || customer.Name)) {
-            this.foundCustomer = customer;
-          } else {
-            this.notFound = true;
-          }
-        },
-        error: () => {
-          this.notFound = true;
-        },
-      });
+onFindByPhone(): void {
+  const phone = this.phoneInput.trim();
+  if (!phone || this.isLoading) {
+    return;
   }
+
+  this.isLoading = true;
+  this.notFound = false;
+  this.errorMessage = '';
+  this.foundCustomer = null;
+
+  this.posApi
+    .findMemberByPhone(phone)
+    .pipe(
+      finalize(() => {
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      })
+    )
+    .subscribe({
+      next: (customer) => {
+        this.isLoading = false;
+        if (customer && (customer.PhoneNumber || customer.Name)) {
+          this.foundCustomer = customer;
+        } else {
+          this.notFound = true;
+        }
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.isLoading = false;
+        this.notFound = true;
+        this.cdr.detectChanges();
+      },
+    });
+}
 
   selectCustomer(customer: MemberProfile): void {
     this.posState.setCustomer(customer);

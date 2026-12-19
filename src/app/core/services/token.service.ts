@@ -32,7 +32,15 @@ export class TokenService {
         responseType: 'text',
       })
       .pipe(
-        map((raw) => raw.replace(/^"|"$/g, '').trim()),
+        map((raw) => {
+          const trimmed = raw.trim();
+          try {
+            const parsed = JSON.parse(trimmed);
+            return String(parsed?.SuccessToken ?? parsed?.token ?? parsed?.Token ?? '').trim();
+          } catch {
+            return trimmed.replace(/^"|"$/g, '').trim();
+          }
+        }),
         tap((token) => {
           this.cachedToken = token;
         }),

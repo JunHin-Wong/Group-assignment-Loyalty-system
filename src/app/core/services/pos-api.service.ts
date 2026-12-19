@@ -52,9 +52,11 @@ export class PosApiService {
     );
   }
 
-  cashSpend(body: Record<string, unknown>): Observable<unknown> {
-    return this.http.post(`${this.baseUrl}/api/MerchantSpend/CashSpend`, body);
-  }
+cashSpend(body: Record<string, unknown>): Observable<string> {
+  return this.http.post(`${this.baseUrl}/api/MerchantSpend/CashSpend`, body, {
+    responseType: 'text',
+  });
+}
 
   assignPoint(body: Record<string, unknown>): Observable<unknown> {
     return this.http.post(`${this.baseUrl}/api/ManagePoint/AssignPoint`, body);

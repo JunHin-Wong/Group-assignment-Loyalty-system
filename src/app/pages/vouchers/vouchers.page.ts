@@ -131,10 +131,10 @@ export class VouchersPage implements OnInit {
     try {
       await lastValueFrom(
         this.posApi.redeemVoucher({
+          Reward_Id: voucher.raw['Reward_Id'] ?? voucher.raw['RewardId'] ?? voucher.raw['Id'] ?? voucher.id,
+          Merchant_Id: merchantId,
           PhoneNumber: this.customer.PhoneNumber,
-          VoucherCode: voucher.raw['VoucherCode'] ?? voucher.raw['Code'] ?? voucher.id,
-          VoucherId: voucher.raw['VoucherId'] ?? voucher.raw['Id'] ?? voucher.id,
-          MerchantId: merchantId,
+          ReferenceNumber: 'POS-' + Date.now(),
           StaffName: staffName,
           StaffPassword: staffPassword,
         })
