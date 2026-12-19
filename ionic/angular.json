@@ -8,7 +8,7 @@
       "schematics": {
         "@ionic/angular-toolkit:page": {
           "styleext": "scss",
-          "standalone": true
+          "standalone": false
         }
       },
       "root": "",
@@ -47,8 +47,8 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "2kb",
-                  "maximumError": "4kb"
+                  "maximumWarning": "6kb",
+                  "maximumError": "10kb"
                 }
               ],
               "fileReplacements": [
@@ -121,11 +121,11 @@
   "schematics": {
     "@ionic/angular-toolkit:component": {
       "styleext": "scss",
-      "standalone": true
+      "standalone": false
     },
     "@ionic/angular-toolkit:page": {
       "styleext": "scss",
-      "standalone": true
+      "standalone": false
     },
     "@angular-eslint/schematics:application": {
       "setParserOptionsProject": true

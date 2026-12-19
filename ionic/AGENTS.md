@@ -7,8 +7,7 @@
 This folder contains the **Customer Mobile App** for the Restaurant Loyalty System.
 
 - **Target User**: Customer
-- **Tech Stack**: Ionic Angular + Capacitor (`ionic.config.json`, `angular.json`)
-  - *Note*: The root spec lists `Ionic Angular (NgModule)` under `mobile/`. Check `src/app/` before generating pages/components so imports match the current project setup (currently scaffolded with `angular-standalone`; convert to `NgModule` if required before submission).
+- **Tech Stack**: Ionic Angular (`NgModule`) + Capacitor (`ionic.config.json` `"type": "angular"`, `app.module.ts`, `app-routing.module.ts`).
 - **Backend**: Connects directly to the shared pre-built API at `https://xcodeappapi.xcode.com.my` (no custom backend).
 - **Sync Requirement**: Points and transaction history must match `mvc/User` and immediately reflect points awarded by the POS after pull-to-refresh.
 - **Note on POS**: The Cashier POS (`P1–P7`) is a separate app (`pos/`); keep this project focused on customer features (`M1–M6`).
@@ -17,8 +16,8 @@ This folder contains the **Customer Mobile App** for the Restaurant Loyalty Syst
 
 ## Functional Requirements (`M1–M6`)
 
-- **M1 — Register**: Collect name, email, phone number, birthday, and password. Validate every field and display clear inline error messages if any field is empty or invalid.
-- **M2 — Log in & Log out**: Authenticate with email and password; persist session cleanly and clear it on logout.
+- **M1 — Register**: Collect name, email, phone number, birthday, and password. Validate every field and display clear inline error messages if any field is empty or invalid. **No OTP required.**
+- **M2 — Log in & Log out**: Authenticate with **email or phone number + password** (no OTP); persist session cleanly and clear it on logout.
 - **M3 — See points**: Display the customer's latest points balance prominently on the `Home` tab with **pull-to-refresh** (`ion-refresher`).
 - **M4 — Show QR code**: Generate and display a scannable QR code encoding the customer's phone number on the `Home` tab (`Show this to the cashier`).
 - **M5 — See history**: Display transaction list with date/time, description, and points (`+points`), sorted **newest first**.
@@ -29,7 +28,7 @@ This folder contains the **Customer Mobile App** for the Restaurant Loyalty Syst
 ## Screen Layouts & UI/UX Rules
 
 ### Required Screens & Wireframe Elements
-- **Login Screen**: App icon/name, `Email` input, `Password` input, primary `Log in` button, and `New here? Register` link.
+- **Login Screen**: App icon/name, `Email or Phone Number` input, `Password` input, primary `Log in` button, and `New here? Register` link (no OTP).
 - **Register Screen**: Inputs for Name, Email, Phone Number, Birthday, Password + validation errors + primary `Register` button.
 - **Bottom Tabs**: `Home`, `Vouchers`, `History`, `Profile`.
 - **Home Tab**: Greeting (`Hi, <Name>`), `My points` summary card, QR code card (`Show this to the cashier`), and pull-to-refresh.
@@ -55,7 +54,7 @@ This folder contains the **Customer Mobile App** for the Restaurant Loyalty Syst
   1. Call `POST /api/JWTToken/Post?UserName=...&Password=...` (query parameters).
   2. Attach `Authorization: Bearer <TOKEN>` via **one shared Angular HTTP interceptor** (never manually attach auth headers inside pages/components).
   3. On `401 Unauthorized`, fetch a fresh token and **retry the request once**.
-  4. Keep app JWT auth separate from customer login (`CheckEmailPassword`).
+  4. Keep app JWT auth (`Authorization: Bearer <TOKEN>`) separate from customer login (`CheckEmailPassword`). **No OTP endpoints are used.**
 
 ### Endpoints Used by This App
 
@@ -63,17 +62,17 @@ This folder contains the **Customer Mobile App** for the Restaurant Loyalty Syst
 | :--- | :--- | :--- |
 | Auth | Get app JWT token | `POST /api/JWTToken/Post?UserName=...&Password=...` |
 | M1 | Register customer | `POST /api/MemberLogin/RegisterMember` |
-| M2 | Customer login | `POST /api/MemberLogin/CheckEmailPassword` |
+| M2 | Customer login (Email or Phone + Password) | `POST /api/MemberLogin/CheckEmailPassword` *(resolve email via `GetMemberDetails` / `FindMemberByPhone` when phone is entered)* |
 | M3 | Profile & points | `POST /api/MemberDetails/GetMemberDetails` |
 | M5 | Transaction history | `POST /api/History/GetAllRecordByPhoneNumber` |
-| M6 | Customer's vouchers | `POST /api/MemberVoucher/GetVoucherByPhone` |
+| M6 | Customer's vouchers | `POST /api/MemberVoucher/GetVoucherByPhone` *(details: `POST /api/MemberVoucher/GetVoucherById`)* |
 
 ---
 
 ## Secrets, Git & Shared-API Rules
 
-- **No Secrets in Git**: Store API `UserName`/`Password` in a gitignored environment file and commit `src/environments/environment.example.ts` with empty placeholder values. Never commit real credentials or JWT tokens.
-- **Shared API Etiquette**: Use fake customer data only. Prefix created test names with your group number (e.g., `G1 Aina`). Only modify/delete your own group's records.
+- **No Secrets in Git**: Store API `UserName`/`Password` in a gitignored `src/environments/environment.local.ts` (or `environment.secrets.ts`) file and commit `src/environments/environment.example.ts` with empty placeholder values. Never commit real credentials or JWT tokens.
+- **Shared API Etiquette**: Use fake customer data only. Prefix created test names with your group number (`G2`, e.g., `G2 Aina`). Only modify/delete your own group's records.
 - **Branching**: Work on your feature branch and merge to `main` via peer-reviewed PR.
 
 ---

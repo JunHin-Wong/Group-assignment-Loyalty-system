@@ -40,6 +40,8 @@ ios/App/build/
 .env.local
 .env.*.local
 appsettings.Local.json
+environment.local.ts
+environment.secrets.ts
 
 # OS & Editors
 .DS_Store

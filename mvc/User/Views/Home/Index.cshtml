@@ -1,8 +1,27 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Home";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="row g-4">
+    <div class="col-md-5">
+        <div class="card border-0 shadow-sm rounded-4 p-4">
+            <span class="text-muted small">Welcome back</span>
+            <h2 class="fw-bold mt-1 mb-1">Hi, @ViewBag.CustomerName</h2>
+            <p class="text-muted small mb-4">@ViewBag.CustomerEmail &bull; @ViewBag.CustomerPhone</p>
+
+            <div class="p-3 rounded-3" style="background-color: #FDF7F3; border: 1px solid #EADFD7;">
+                <div class="text-muted small">My points</div>
+                <div class="display-6 fw-bold" style="color: #D95D39;">@ViewBag.CustomerPoints pts</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-7">
+        <div class="card border-0 shadow-sm rounded-4 p-4 h-100 d-flex justify-content-center">
+            <h5 class="fw-bold mb-2">Customer Dashboard Ready</h5>
+            <p class="text-muted mb-0">
+                You are signed in as <strong>@ViewBag.CustomerName</strong>. Next steps will add your full transaction history (W2), rewards grid (W3), and profile page (W4).
+            </p>
+        </div>
+    </div>
 </div>

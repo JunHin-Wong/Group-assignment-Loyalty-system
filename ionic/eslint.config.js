@@ -35,6 +35,7 @@ module.exports = defineConfig([
           suffixes: ['Page', 'Component'],
         },
       ],
+      '@angular-eslint/prefer-standalone': 'off',
     },
   },
   {

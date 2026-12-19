@@ -1,17 +1,28 @@
-<ion-content [fullscreen]="true">
+<ion-header [translucent]="true">
+  <ion-toolbar color="primary">
+    <ion-title>Restaurant Loyalty</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="onLogout()" aria-label="Log out">
+        <ion-icon slot="icon-only" name="log-out-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
 
-1. Use the same main colour, font and button style in every app.
+<ion-content [fullscreen]="true" class="ion-padding">
+  @if (user; as currentUser) {
+    <div class="home-container">
+      <h1 class="greeting">Hi, {{ currentUser.name }}</h1>
+      <p class="subtext">{{ currentUser.email }} &middot; {{ currentUser.phoneNumber }}</p>
 
-2. Give each screen one main button, and make it easy to see.
+      <div class="points-card">
+        <span class="points-label">My points</span>
+        <strong class="points-value">{{ currentUser.point }} pts</strong>
+      </div>
 
-3. Make buttons and input boxes at least 44 px high, so they are easy to tap.
-
-4. Show a spinner while data loads, and disable the button so nobody submits twice.
-
-5. Show a clear message after every action, for example 10 points added or Customer not found.
-
-6. Show a message when a list is empty, for example No transactions yet .
-
-7. Ask for confirmation before deleting anything.
-
+      <ion-button expand="block" color="primary" class="logout-btn" (click)="onLogout()">
+        Log out
+      </ion-button>
+    </div>
+  }
 </ion-content>
