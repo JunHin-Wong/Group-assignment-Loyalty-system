@@ -1,0 +1,91 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-title>Cashier POS</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="find-container">
+    <ion-button
+      expand="block"
+      color="primary"
+      class="scan-button"
+      [disabled]="isLoading || isScanning"
+      (click)="startQrScan()"
+    >
+      <ion-icon name="qr-code-outline" slot="start"></ion-icon>
+      <span>Scan QR code</span>
+    </ion-button>
+
+    <div *ngIf="isScanning" class="scanner-wrapper">
+      <div [id]="qrReaderId" class="qr-reader"></div>
+      <ion-button
+        expand="block"
+        fill="outline"
+        color="medium"
+        class="cancel-scan-button"
+        (click)="stopScanner()"
+      >
+        Cancel Scan
+      </ion-button>
+    </div>
+
+    <div class="divider">
+      <span>Or type the phone number</span>
+    </div>
+
+    <form (ngSubmit)="onFindByPhone()" class="phone-form">
+      <ion-item lines="outline" class="phone-item">
+        <ion-input
+          label="Phone Number"
+          labelPlacement="stacked"
+          type="tel"
+          name="phoneInput"
+          [(ngModel)]="phoneInput"
+          placeholder="e.g. 0123456789"
+          [disabled]="isLoading"
+        ></ion-input>
+      </ion-item>
+
+      <ion-button
+        expand="block"
+        color="primary"
+        type="submit"
+        class="find-button"
+        [disabled]="isLoading || !phoneInput.trim()"
+      >
+        <ion-spinner *ngIf="isLoading" name="crescent" class="btn-spinner"></ion-spinner>
+        <span>{{ isLoading ? 'Searching...' : 'Find' }}</span>
+      </ion-button>
+    </form>
+
+    <ion-text color="danger" *ngIf="errorMessage" class="status-text">
+      <p>{{ errorMessage }}</p>
+    </ion-text>
+
+    <ion-text color="medium" *ngIf="notFound" class="status-text">
+      <p>Customer not found</p>
+    </ion-text>
+
+    <ion-card
+      *ngIf="foundCustomer"
+      button="true"
+      class="customer-card"
+      (click)="selectCustomer(foundCustomer)"
+    >
+      <ion-card-content class="customer-card-content">
+        <div class="avatar-circle">
+          {{ getInitial(foundCustomer.Name) }}
+        </div>
+        <div class="customer-info">
+          <div class="customer-name">{{ foundCustomer.Name || 'Unnamed Customer' }}</div>
+          <div class="customer-phone">{{ foundCustomer.PhoneNumber }}</div>
+        </div>
+        <div class="customer-points">
+          <span class="points-value">{{ foundCustomer.Point ?? 0 }}</span>
+          <span class="points-label">pts</span>
+        </div>
+      </ion-card-content>
+    </ion-card>
+  </div>
+</ion-content>
