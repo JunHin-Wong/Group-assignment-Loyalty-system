@@ -361,26 +361,6 @@
     </div>
 }
 
-<!-- Enlarged QR Code Modal -->
-<div class="modal fade" id="qrModal" tabindex="-1" aria-labelledby="qrModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content rounded-4 border-0 shadow">
-            <div class="modal-header border-0 pb-0">
-                <h5 class="modal-title fw-bold" id="qrModalLabel">Your Member QR Code</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body text-center py-4">
-                <div class="qr-box-frame qr-box-frame--large mx-auto mb-3">
-                    <div id="modalQrCode" class="qr-canvas-holder"></div>
-                </div>
-                <p class="mb-1 fw-bold fs-5">@Model.CustomerName</p>
-                <p class="text-muted mb-2">Phone: <strong>@Model.CustomerPhone</strong></p>
-                <p class="small text-muted mb-0">Ask the cashier to scan this QR code to earn points or redeem rewards.</p>
-            </div>
-        </div>
-    </div>
-</div>
-
 <!-- Shared Detail Modal (for Menu Items, Rewards, and Vouchers) -->
 <div class="modal fade" id="detailModal" tabindex="-1" aria-labelledby="detailModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -402,34 +382,27 @@
 </div>
 
 @section Scripts {
-    <!-- Lightweight QRCode.js to generate a scannable QR code of the customer's phone number -->
-    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
     <script>
         (function () {
             var customerPhone = "@Model.CustomerPhone";
 
-            // 1. Generate Member QR code in both the hero card and the enlarged modal
-            function renderQr(containerId, size) {
-                var box = document.getElementById(containerId);
-                if (!box || !customerPhone) return;
-
+            // 1. Generate Member QR code in the hero card
+            var heroQrBox = document.getElementById("memberQrCode");
+            if (heroQrBox && customerPhone) {
                 if (typeof QRCode !== "undefined") {
-                    box.innerHTML = "";
-                    new QRCode(box, {
+                    heroQrBox.innerHTML = "";
+                    new QRCode(heroQrBox, {
                         text: customerPhone,
-                        width: size,
-                        height: size,
+                        width: 148,
+                        height: 148,
                         colorDark: "#1F1D1B",
                         colorLight: "#FFFFFF",
                         correctLevel: QRCode.CorrectLevel.M
                     });
                 } else {
-                    box.innerHTML = "<div class='p-3 small text-muted'>Phone: <strong>" + customerPhone + "</strong></div>";
+                    heroQrBox.innerHTML = "<div class='p-3 small text-muted'>Phone: <strong>" + customerPhone + "</strong></div>";
                 }
             }
-
-            renderQr("memberQrCode", 148);
-            renderQr("modalQrCode", 220);
 
             // 2. Show loading spinner and prevent double clicks on Refresh Points
             var refreshBtn = document.getElementById("refreshPointsBtn");

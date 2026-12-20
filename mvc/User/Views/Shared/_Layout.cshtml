@@ -1,4 +1,9 @@
-﻿<!DOCTYPE html>
+﻿@{
+    string activeNav = ViewBag.ActiveNav as string ?? "Home";
+    string customerPhone = ViewBag.CustomerPhone as string ?? string.Empty;
+    string customerName = ViewBag.CustomerName as string ?? string.Empty;
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -29,16 +34,24 @@
                 <div class="collapse navbar-collapse" id="mainNavbar">
                     <ul class="navbar-nav mx-auto gap-lg-3 my-2 my-lg-0">
                         <li class="nav-item">
-                            <a class="nav-link app-nav-link active" asp-controller="Home" asp-action="Index">Home</a>
+                            <a class="nav-link app-nav-link @(activeNav == "Home" ? "active" : "")"
+                               asp-controller="Home" asp-action="Index">Home</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link app-nav-link" href="#menu-section">Explore Menu</a>
+                            <a class="nav-link app-nav-link"
+                               asp-controller="Home" asp-action="Index" asp-fragment="menu-section">Explore Menu</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link app-nav-link" href="#rewards-section">Rewards &amp; Vouchers</a>
+                            <a class="nav-link app-nav-link"
+                               asp-controller="Home" asp-action="Index" asp-fragment="rewards-section">Rewards &amp; Vouchers</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link app-nav-link" href="#history-section">History</a>
+                            <a class="nav-link app-nav-link"
+                               asp-controller="Home" asp-action="Index" asp-fragment="history-section">History</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link app-nav-link @(activeNav == "Profile" ? "active" : "")"
+                               asp-controller="Profile" asp-action="Index">Profile</a>
                         </li>
                     </ul>
 
@@ -50,18 +63,19 @@
                             </span>
                         }
 
-                        @if (!string.IsNullOrEmpty(ViewBag.CustomerPhone as string))
+                        @if (!string.IsNullOrEmpty(customerPhone))
                         {
                             <button type="button" class="btn nav-qr-btn" data-bs-toggle="modal" data-bs-target="#qrModal">
                                 View Loyalty QR
                             </button>
                         }
 
-                        @if (!string.IsNullOrEmpty(ViewBag.CustomerName as string))
+                        @if (!string.IsNullOrEmpty(customerName))
                         {
-                            <span class="nav-user-greeting d-none d-xl-inline">
-                                Hello, <strong>@ViewBag.CustomerName</strong>
-                            </span>
+                            <a asp-controller="Profile" asp-action="Index"
+                               class="nav-user-greeting text-decoration-none d-none d-xl-inline">
+                                Hello, <strong>@customerName</strong>
+                            </a>
                         }
 
                         <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
@@ -92,6 +106,29 @@
         </main>
     </div>
 
+    @if (!string.IsNullOrEmpty(customerPhone))
+    {
+        <!-- Shared Enlarged QR Code Modal (works on both Home and Profile pages) -->
+        <div class="modal fade" id="qrModal" tabindex="-1" aria-labelledby="qrModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content rounded-4 border-0 shadow">
+                    <div class="modal-header border-0 pb-0">
+                        <h5 class="modal-title fw-bold" id="qrModalLabel">Your Member QR Code</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body text-center py-4">
+                        <div class="qr-box-frame qr-box-frame--large mx-auto mb-3">
+                            <div id="modalQrCode" class="qr-canvas-holder"></div>
+                        </div>
+                        <p class="mb-1 fw-bold fs-5">@customerName</p>
+                        <p class="text-muted mb-2">Phone: <strong>@customerPhone</strong></p>
+                        <p class="small text-muted mb-0">Ask the cashier to scan this QR code to earn points or redeem rewards.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
     <footer class="app-footer mt-5">
         <div class="container text-center">
             <p class="mb-0">&copy; 2026 Restaurant Loyalty &bull; Dine &bull; Earn &bull; Enjoy &bull; Group G2</p>
@@ -99,7 +136,28 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    @if (!string.IsNullOrEmpty(customerPhone))
+    {
+        <script>
+            (function () {
+                var box = document.getElementById("modalQrCode");
+                var phone = "@customerPhone";
+                if (box && phone && typeof QRCode !== "undefined") {
+                    box.innerHTML = "";
+                    new QRCode(box, {
+                        text: phone,
+                        width: 220,
+                        height: 220,
+                        colorDark: "#1F1D1B",
+                        colorLight: "#FFFFFF",
+                        correctLevel: QRCode.CorrectLevel.M
+                    });
+                }
+            })();
+        </script>
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -186,6 +186,52 @@ public class LoyaltyApiService
         }
     }
 
+    /// <summary>
+    /// W4*: Update customer profile via POST /api/MemberAccount/MemberEditProfile.
+    /// Note: Swagger expects field name "UserName" (not "Name") and "Birthday".
+    /// </summary>
+    public async Task<(bool Success, string ErrorMessage)> EditProfileAsync(
+        string phoneNumber,
+        string userName,
+        string email,
+        string birthday,
+        string? imageByte)
+    {
+        try
+        {
+            var payload = new
+            {
+                PhoneNumber = phoneNumber.Trim(),
+                UserName = userName.Trim(),
+                Email = email.Trim(),
+                Birthday = birthday.Trim(),
+                ImageByte = imageByte ?? string.Empty
+            };
+
+            HttpResponseMessage response = await _httpClient.PostAsJsonAsync(
+                "/api/MemberAccount/MemberEditProfile",
+                payload);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                string rawError = (await response.Content.ReadAsStringAsync()).Trim();
+                return (false, string.IsNullOrWhiteSpace(rawError)
+                    ? "Could not update your profile. Please try again."
+                    : rawError);
+            }
+
+            return (true, string.Empty);
+        }
+        catch (HttpRequestException)
+        {
+            return (false, "Unable to connect to the server. Please check your internet connection.");
+        }
+        catch (Exception ex)
+        {
+            return (false, $"Profile update error: {ex.Message}");
+        }
+    }
+
     private static string FormatErrorMessage(string rawError)
     {
         if (rawError.Contains("Incorrect Password", StringComparison.OrdinalIgnoreCase))

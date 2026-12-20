@@ -17,4 +17,6 @@ public class MemberProfile
     public string? WalletId { get; set; }
     public double Balance { get; set; }
     public int? Point { get; set; }
+    public string? Image { get; set; }
+    public string? ImageByte { get; set; }
 }
