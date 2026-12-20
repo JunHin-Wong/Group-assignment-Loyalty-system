@@ -5,7 +5,7 @@
 | Wong Jun Hin| Admin Portal | Model View Controller |
 | Kenji | Mobile App | Ionic Angular (Ngmodels) |
 | Kenji | User Web |  |
-| SW | POS | Ionic Angular (Ngmodels) |
+| Tan Shi Wei | POS | Ionic Angular (Ngmodels) |
 
 ## Admin Portal (Used by Admin)
 
