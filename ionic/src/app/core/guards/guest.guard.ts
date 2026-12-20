@@ -12,6 +12,6 @@ export class GuestGuard implements CanActivate {
   private readonly router = inject(Router);
 
   canActivate(): boolean | UrlTree {
-    return this.authService.isLoggedIn() ? this.router.createUrlTree(['/home']) : true;
+    return this.authService.isLoggedIn() ? this.router.createUrlTree(['/tabs/home']) : true;
   }
 }

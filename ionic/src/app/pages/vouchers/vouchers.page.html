@@ -1,0 +1,360 @@
+<ion-content [fullscreen]="true" class="vouchers-content">
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content
+      pullingText="Pull to refresh vouchers"
+      refreshingSpinner="crescent"
+      refreshingText="Updating..."
+    ></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="vouchers-shell">
+    <!-- Top Curved Terracotta Header (#D95D39) -->
+    <header class="hero-header">
+      <div class="hero-circle" aria-hidden="true"></div>
+
+      <div class="header-bar">
+        <button
+          type="button"
+          class="header-icon-btn"
+          (click)="goBackHome()"
+          aria-label="Back to home"
+        >
+          <ion-icon name="arrow-back-outline" aria-hidden="true"></ion-icon>
+        </button>
+
+        <h1 class="header-title">Rewards &amp; Vouchers</h1>
+
+        <button
+          type="button"
+          class="header-icon-btn"
+          (click)="loadPageData()"
+          [disabled]="isLoadingVouchers"
+          aria-label="Refresh vouchers"
+        >
+          <ion-icon name="refresh-outline" aria-hidden="true"></ion-icon>
+        </button>
+      </div>
+    </header>
+
+    <main class="page-body">
+      <!-- Floating Points Balance Card -->
+      <section class="balance-card" aria-label="Your points balance">
+        <span class="balance-eyebrow">YOUR POINTS BALANCE</span>
+
+        <div class="balance-row">
+          <strong class="balance-number">{{ user?.point ?? 0 }}</strong>
+          <span class="balance-unit">PTS</span>
+          <span class="gold-star-badge" aria-hidden="true">
+            <ion-icon name="star"></ion-icon>
+          </span>
+        </div>
+
+        <p class="balance-subtitle">
+          {{ user?.tier || 'Loyalty Member' }} &bull; {{ nextRewardInfo.text }}
+        </p>
+
+        <div class="balance-progress-track">
+          <div
+            class="balance-progress-fill"
+            [style.width.%]="nextRewardInfo.percent"
+          ></div>
+        </div>
+      </section>
+
+      <!-- Section 1: MY VOUCHERS (Ticket-style Coupon Cards) -->
+      <section class="content-section" aria-label="My vouchers">
+        <p class="section-eyebrow">MY VOUCHERS</p>
+        <p class="section-caption">Active &amp; Claimed Coupons ready to use</p>
+
+        <div class="section-row">
+          <h2 class="section-heading">
+            My Active Vouchers ({{ activeVouchers.length }})
+          </h2>
+
+          @if (vouchers.length > 0) {
+            <button type="button" class="view-all-btn" (click)="toggleAllVouchers()">
+              <span>{{ showAllVouchers ? 'Show Less' : 'View All' }}</span>
+              <ion-icon name="arrow-forward-outline" aria-hidden="true"></ion-icon>
+            </button>
+          }
+        </div>
+
+        @if (isLoadingVouchers) {
+          <div class="state-box">
+            <ion-spinner name="crescent" color="primary"></ion-spinner>
+            <span>Loading your vouchers...</span>
+          </div>
+        } @else if (vouchers.length === 0) {
+          <div class="state-box state-box--empty">
+            <ion-icon name="ticket-outline" aria-hidden="true"></ion-icon>
+            <p>No vouchers available yet. Vouchers from the cashier will appear here.</p>
+          </div>
+        } @else {
+          <div class="voucher-list">
+            @for (voucher of displayedVouchers; track voucher.Id ?? $index) {
+              <article
+                class="ticket-card"
+                [class.ticket-card--expired]="isExpired(voucher)"
+              >
+                <!-- Left Highlight Box -->
+                <div class="ticket-left">
+                  <strong class="ticket-highlight">{{ getVoucherHighlight(voucher) }}</strong>
+                  <span class="ticket-sub">{{ getVoucherSubHighlight(voucher) }}</span>
+                </div>
+
+                <!-- Perforated Dashed Divider -->
+                <div class="ticket-divider" aria-hidden="true"></div>
+
+                <!-- Right Info + Use Now Button -->
+                <div class="ticket-right">
+                  <div class="ticket-info">
+                    <h3 class="ticket-title">
+                      {{ voucher.Name || voucher.Title || 'Member Voucher' }}
+                    </h3>
+                    <p class="ticket-expiry">
+                      Valid until {{ formatExpiry(voucher.ExpireDate) }}
+                    </p>
+                    @if (voucher.ShortTitle) {
+                      <span class="ticket-code">{{ voucher.ShortTitle }}</span>
+                    }
+                  </div>
+
+                  <button
+                    type="button"
+                    class="use-now-btn"
+                    [class.use-now-btn--expired]="isExpired(voucher)"
+                    (click)="openVoucherDetail(voucher)"
+                  >
+                    {{ isExpired(voucher) ? 'Expired' : 'Use Now' }}
+                  </button>
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+
+      <!-- Section 2: REDEEM REWARDS (2-Column Grid) -->
+      <section class="content-section" aria-label="Redeem rewards">
+        <p class="section-eyebrow">REDEEM REWARDS</p>
+        <p class="section-caption">Claim rewards with points</p>
+
+        <div class="section-row">
+          <div>
+            <h2 class="section-heading">Redeem with Points</h2>
+            <p class="section-subtext">
+              Choose a reward to claim with your {{ user?.point ?? 0 }} PTS
+            </p>
+          </div>
+
+          @if (rewards.length > 4) {
+            <button type="button" class="view-all-btn" (click)="toggleAllRewards()">
+              <span>{{ showAllRewards ? 'Show Less' : 'View All' }}</span>
+              <ion-icon name="arrow-forward-outline" aria-hidden="true"></ion-icon>
+            </button>
+          }
+        </div>
+
+        @if (isLoadingRewards) {
+          <div class="state-box">
+            <ion-spinner name="crescent" color="primary"></ion-spinner>
+            <span>Loading rewards...</span>
+          </div>
+        } @else if (rewards.length === 0) {
+          <div class="state-box state-box--empty">
+            <ion-icon name="gift-outline" aria-hidden="true"></ion-icon>
+            <p>No rewards available right now.</p>
+          </div>
+        } @else {
+          <div class="rewards-grid">
+            @for (reward of displayedRewards; track reward.Id ?? $index) {
+              <article class="reward-item-card">
+                <div class="reward-thumb">
+                  @if (getRewardImageSrc(reward); as imgSrc) {
+                    <img
+                      [src]="imgSrc"
+                      [alt]="reward.Name || reward.Title || 'Reward'"
+                      class="reward-img"
+                    />
+                  } @else {
+                    <ion-icon name="gift-outline" aria-hidden="true"></ion-icon>
+                  }
+                </div>
+
+                <div class="reward-item-body">
+                  <h3 class="reward-item-name">
+                    {{ reward.Name || reward.Title || 'Member Reward' }}
+                  </h3>
+                  <span class="reward-pts-tag">{{ reward.Point ?? 0 }} PTS</span>
+
+                  <button
+                    type="button"
+                    class="redeem-btn"
+                    [class.redeem-btn--locked]="!canRedeem(reward)"
+                    (click)="openRewardModal(reward)"
+                  >
+                    Redeem
+                  </button>
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal 1: Voucher Details (from POST /api/MemberVoucher/GetVoucherById) -->
+  <ion-modal [isOpen]="selectedVoucher !== null" (didDismiss)="closeVoucherDetail()">
+    <ng-template>
+      @if (selectedVoucher; as voucher) {
+        <div class="modal-sheet">
+          <div class="modal-header">
+            <h2>Voucher Details</h2>
+            <button
+              type="button"
+              class="modal-close-btn"
+              (click)="closeVoucherDetail()"
+              aria-label="Close voucher details"
+            >
+              <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+            </button>
+          </div>
+
+          <div class="detail-body">
+            @if (isLoadingDetail) {
+              <div class="detail-loading">
+                <ion-spinner name="crescent" color="primary"></ion-spinner>
+                <span>Loading latest details...</span>
+              </div>
+            }
+
+            <div class="detail-badges">
+              <span class="detail-pill detail-pill--primary">
+                {{ getVoucherHighlight(voucher) }}
+              </span>
+              <span
+                class="detail-pill"
+                [class.detail-pill--active]="!isExpired(voucher)"
+              >
+                {{ isExpired(voucher) ? 'Expired' : 'Active' }}
+              </span>
+            </div>
+
+            <h3 class="detail-title">{{ voucher.Name || voucher.Title || 'Member Voucher' }}</h3>
+
+            @if (voucher.Description) {
+              <p class="detail-desc">{{ voucher.Description }}</p>
+            }
+
+            <div class="detail-info-card">
+              <div class="detail-row">
+                <span>Valid Until</span>
+                <strong>{{ formatExpiry(voucher.ExpireDate) }}</strong>
+              </div>
+              @if (voucher.Category) {
+                <div class="detail-row">
+                  <span>Category</span>
+                  <strong>{{ voucher.Category }}</strong>
+                </div>
+              }
+            </div>
+
+            @if (!isExpired(voucher) && qrCodeUrl) {
+              <div class="counter-qr-box">
+                <img
+                  [src]="qrCodeUrl"
+                  alt="Customer QR code to use voucher"
+                  class="counter-qr-img"
+                />
+                <p>Show this QR code to the cashier to use this voucher</p>
+              </div>
+            }
+
+            @if (voucher.TnC) {
+              <div class="tnc-block">
+                <strong>Terms &amp; Conditions</strong>
+                <p>{{ voucher.TnC }}</p>
+              </div>
+            }
+
+            <ion-button
+              expand="block"
+              color="primary"
+              class="modal-action-btn"
+              (click)="closeVoucherDetail()"
+            >
+              Close
+            </ion-button>
+          </div>
+        </div>
+      }
+    </ng-template>
+  </ion-modal>
+
+  <!-- Modal 2: Redeem Reward at Counter -->
+  <ion-modal [isOpen]="selectedReward !== null" (didDismiss)="closeRewardModal()">
+    <ng-template>
+      @if (selectedReward; as reward) {
+        <div class="modal-sheet">
+          <div class="modal-header">
+            <h2>Redeem Reward</h2>
+            <button
+              type="button"
+              class="modal-close-btn"
+              (click)="closeRewardModal()"
+              aria-label="Close reward modal"
+            >
+              <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+            </button>
+          </div>
+
+          <div class="detail-body">
+            <div class="detail-badges">
+              <span class="detail-pill detail-pill--primary">{{ reward.Point ?? 0 }} PTS</span>
+              @if (canRedeem(reward)) {
+                <span class="detail-pill detail-pill--active">Ready to Claim</span>
+              } @else {
+                <span class="detail-pill">
+                  Need {{ (reward.Point ?? 0) - (user?.point ?? 0) }} more pts
+                </span>
+              }
+            </div>
+
+            <h3 class="detail-title">{{ reward.Name || reward.Title || 'Member Reward' }}</h3>
+
+            @if (reward.Description) {
+              <p class="detail-desc">{{ reward.Description }}</p>
+            }
+
+            @if (qrCodeUrl) {
+              <div class="counter-qr-box">
+                <img
+                  [src]="qrCodeUrl"
+                  alt="Customer QR code to redeem reward"
+                  class="counter-qr-img"
+                />
+                <p>
+                  @if (canRedeem(reward)) {
+                    Show this QR code at the counter to redeem with your points.
+                  } @else {
+                    Collect more points by scanning your QR code at checkout!
+                  }
+                </p>
+              </div>
+            }
+
+            <ion-button
+              expand="block"
+              color="primary"
+              class="modal-action-btn"
+              (click)="closeRewardModal()"
+            >
+              Done
+            </ion-button>
+          </div>
+        </div>
+      }
+    </ng-template>
+  </ion-modal>
+</ion-content>

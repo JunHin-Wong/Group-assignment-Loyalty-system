@@ -1,0 +1,118 @@
+<div class="tabs-wrapper">
+  <!-- Active tab page (Home, Vouchers, History, or Profile) renders here -->
+  <ion-router-outlet></ion-router-outlet>
+
+  <!-- Shared Bottom Tab Bar -->
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <button
+      type="button"
+      class="nav-item"
+      [class.nav-item--active]="isTabActive('home')"
+      (click)="goToTab('home')"
+    >
+      <ion-icon [name]="isTabActive('home') ? 'home' : 'home-outline'" aria-hidden="true"></ion-icon>
+      <span>Home</span>
+    </button>
+
+    <button
+      type="button"
+      class="nav-item"
+      [class.nav-item--active]="isTabActive('vouchers')"
+      (click)="goToTab('vouchers')"
+    >
+      <ion-icon
+        [name]="isTabActive('vouchers') ? 'ticket' : 'ticket-outline'"
+        aria-hidden="true"
+      ></ion-icon>
+      <span>Vouchers</span>
+    </button>
+
+    <div class="nav-center-slot">
+      <button
+        type="button"
+        class="nav-qr-fab"
+        (click)="openQrModal()"
+        aria-label="Show my QR code"
+      >
+        <ion-icon name="qr-code-outline" aria-hidden="true"></ion-icon>
+      </button>
+      <span class="nav-center-label">My QR</span>
+    </div>
+
+    <button
+      type="button"
+      class="nav-item"
+      [class.nav-item--active]="isTabActive('history')"
+      (click)="goToTab('history')"
+    >
+      <ion-icon
+        [name]="isTabActive('history') ? 'time' : 'time-outline'"
+        aria-hidden="true"
+      ></ion-icon>
+      <span>History</span>
+    </button>
+
+    <button
+      type="button"
+      class="nav-item"
+      [class.nav-item--active]="isTabActive('profile')"
+      (click)="goToTab('profile')"
+    >
+      <ion-icon
+        [name]="isTabActive('profile') ? 'person' : 'person-outline'"
+        aria-hidden="true"
+      ></ion-icon>
+      <span>Profile</span>
+    </button>
+  </nav>
+
+  <!-- Shared Enlarged QR Code Modal (accessible from any tab) -->
+  <ion-modal [isOpen]="showQrModal" (didDismiss)="closeQrModal()">
+    <ng-template>
+      @if (user; as currentUser) {
+        <div class="modal-sheet">
+          <div class="modal-header">
+            <h2>My Loyalty QR</h2>
+            <button
+              type="button"
+              class="modal-close-btn"
+              (click)="closeQrModal()"
+              aria-label="Close QR modal"
+            >
+              <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+            </button>
+          </div>
+
+          <div class="tabs-qr-body">
+            <span class="tabs-points-badge">{{ currentUser.point }} PTS</span>
+
+            <div class="tabs-qr-box">
+              @if (qrCodeUrl) {
+                <img
+                  [src]="qrCodeUrl"
+                  alt="Enlarged QR code for {{ currentUser.phoneNumber }}"
+                  class="tabs-qr-img"
+                />
+              }
+            </div>
+
+            <p class="tabs-qr-name">{{ currentUser.name }}</p>
+            <p class="tabs-qr-phone">{{ currentUser.phoneNumber }}</p>
+            <p class="tabs-qr-hint">
+              Show this QR code to the cashier at the counter to earn points or claim vouchers.
+            </p>
+
+            <ion-button
+              expand="block"
+              color="primary"
+              class="modal-action-btn"
+              (click)="closeQrModal()"
+            >
+              Done
+            </ion-button>
+          </div>
+        </div>
+      }
+    </ng-template>
+  </ion-modal>
+</div>

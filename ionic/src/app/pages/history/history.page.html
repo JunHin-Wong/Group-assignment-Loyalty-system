@@ -1,0 +1,77 @@
+<ion-content [fullscreen]="true" class="tab-page-content">
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content
+      pullingText="Pull to refresh history"
+      refreshingSpinner="crescent"
+      refreshingText="Updating..."
+    ></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="tab-page-shell">
+    <!-- Top Header -->
+    <header class="page-header">
+      <div>
+        <h1 class="page-title">Point History</h1>
+        <p class="page-subtitle">Newest transactions shown first</p>
+      </div>
+      <button
+        type="button"
+        class="header-refresh-btn"
+        (click)="loadHistory()"
+        [disabled]="isLoading"
+        aria-label="Refresh history"
+      >
+        <ion-icon name="refresh-outline" aria-hidden="true"></ion-icon>
+      </button>
+    </header>
+
+    <main class="page-body">
+      @if (isLoading) {
+        <div class="state-box">
+          <ion-spinner name="crescent" color="primary"></ion-spinner>
+          <p>Loading transaction history...</p>
+        </div>
+      } @else if (records.length === 0) {
+        <div class="state-box state-box--empty">
+          <ion-icon name="receipt-outline" aria-hidden="true"></ion-icon>
+          <h2>No transactions yet</h2>
+          <p>Your earned points and redeemed rewards will appear here.</p>
+        </div>
+      } @else {
+        <div class="card-list">
+          @for (item of records; track item.Id ?? $index) {
+            <article class="history-card">
+              <span
+                class="history-icon"
+                [class.history-icon--spent]="(item.Point ?? 0) < 0"
+              >
+                <ion-icon
+                  [name]="(item.Point ?? 0) < 0 ? 'arrow-down-circle-outline' : 'arrow-up-circle-outline'"
+                  aria-hidden="true"
+                ></ion-icon>
+              </span>
+
+              <div class="history-content">
+                <h2 class="history-title">
+                  {{ item.Description || item.Type || 'Loyalty Transaction' }}
+                </h2>
+                <p class="history-date">
+                  <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+                  <span>{{ formatDate(item.DateTime) }}</span>
+                </p>
+              </div>
+
+              <span
+                class="history-points"
+                [class.history-points--positive]="(item.Point ?? 0) >= 0"
+                [class.history-points--negative]="(item.Point ?? 0) < 0"
+              >
+                {{ formatPoints(item.Point) }}
+              </span>
+            </article>
+          }
+        </div>
+      }
+    </main>
+  </div>
+</ion-content>

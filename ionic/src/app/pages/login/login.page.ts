@@ -112,7 +112,7 @@ export class LoginPage {
       .subscribe({
         next: async (session) => {
           await this.showToast(`Welcome back, ${session.name}!`, 'success');
-          await this.router.navigateByUrl('/home', { replaceUrl: true });
+          await this.router.navigateByUrl('/tabs/home', { replaceUrl: true });
         },
         error: (err: Error) => {
           this.errorMessage = err.message || 'Sign in failed. Please try again.';

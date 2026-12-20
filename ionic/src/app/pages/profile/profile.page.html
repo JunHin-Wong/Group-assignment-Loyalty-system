@@ -1,0 +1,81 @@
+<ion-content [fullscreen]="true" class="tab-page-content">
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content
+      pullingText="Pull to refresh profile"
+      refreshingSpinner="crescent"
+      refreshingText="Updating..."
+    ></ion-refresher-content>
+  </ion-refresher>
+
+  @if (user; as currentUser) {
+    <div class="tab-page-shell">
+      <!-- Top Curved Header -->
+      <header class="profile-header">
+        <div class="avatar-circle">{{ userInitials }}</div>
+        <h1 class="profile-name">{{ currentUser.name }}</h1>
+        <p class="profile-tier">{{ currentUser.tier || 'Loyalty Member' }}</p>
+      </header>
+
+      <main class="page-body">
+        <!-- Points Summary Card -->
+        <section class="points-summary-card">
+          <div>
+            <span class="summary-label">Current Balance</span>
+            <h2 class="summary-value">{{ currentUser.point }} PTS</h2>
+          </div>
+          <span class="summary-icon">
+            <ion-icon name="star-outline" aria-hidden="true"></ion-icon>
+          </span>
+        </section>
+
+        <!-- Account Info Card -->
+        <section class="info-card">
+          <h2 class="card-heading">Account Details</h2>
+
+          <div class="info-row">
+            <ion-icon name="call-outline" aria-hidden="true"></ion-icon>
+            <div>
+              <span class="info-label">Phone Number</span>
+              <strong class="info-value">{{ currentUser.phoneNumber || '-' }}</strong>
+            </div>
+          </div>
+
+          <div class="info-row">
+            <ion-icon name="mail-outline" aria-hidden="true"></ion-icon>
+            <div>
+              <span class="info-label">Email Address</span>
+              <strong class="info-value">{{ currentUser.email || '-' }}</strong>
+            </div>
+          </div>
+
+          <div class="info-row">
+            <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
+            <div>
+              <span class="info-label">Birthday</span>
+              <strong class="info-value">{{ currentUser.birthDate ? currentUser.birthDate.slice(0, 10) : '-' }}</strong>
+            </div>
+          </div>
+
+          <div class="info-row">
+            <ion-icon name="ribbon-outline" aria-hidden="true"></ion-icon>
+            <div>
+              <span class="info-label">Status</span>
+              <strong class="info-value">{{ currentUser.accountStatus || 'Active' }}</strong>
+            </div>
+          </div>
+        </section>
+
+        <!-- Primary Action: Log out -->
+        <ion-button
+          expand="block"
+          color="primary"
+          class="logout-btn"
+          (click)="confirmLogout()"
+        >
+          <ion-icon slot="start" name="log-out-outline"></ion-icon>
+          Log out
+        </ion-button>
+      </main>
+    </div>
+  }
+</ion-content>

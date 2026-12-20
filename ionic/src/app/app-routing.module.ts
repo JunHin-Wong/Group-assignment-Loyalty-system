@@ -4,7 +4,6 @@ import type { Routes } from '@angular/router';
 
 import { AuthGuard } from './core/guards/auth.guard';
 import { GuestGuard } from './core/guards/guest.guard';
-import { HomePage } from './home/home.page';
 
 const routes: Routes = [
   {
@@ -18,9 +17,14 @@ const routes: Routes = [
     loadChildren: () => import('./pages/register/register.module').then((m) => m.RegisterPageModule),
   },
   {
-    path: 'home',
+    path: 'tabs',
     canActivate: [AuthGuard],
-    component: HomePage,
+    loadChildren: () => import('./pages/tabs/tabs.module').then((m) => m.TabsPageModule),
+  },
+  {
+    path: 'home',
+    redirectTo: 'tabs/home',
+    pathMatch: 'full',
   },
   {
     path: '',

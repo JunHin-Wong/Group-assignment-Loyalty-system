@@ -60,3 +60,80 @@ export interface CustomerSession {
   balance: number;
   point: number;
 }
+
+/**
+ * Reward item returned by GET /api/MemberReward/GetRewards
+ */
+export interface RewardItem {
+  Id?: number;
+  RewardId?: string;
+  Name?: string | null;
+  Title?: string | null;
+  SubTitle?: string | null;
+  ShortTitle?: string | null;
+  Point?: number | null;
+  Description?: string | null;
+  Category?: string | null;
+  Status?: string | null;
+  ExpireDate?: string | null;
+  Image?: string | null;
+  ImageByte?: string | null;
+  DiscountAmount?: number | null;
+}
+
+/**
+ * Menu item returned by GET /api/MemberMenu/GetMenuStatusActive
+ */
+export interface MenuItem {
+  Id?: number;
+  MenuId?: string;
+  ItemName?: string | null;
+  ItemDescription?: string | null;
+  Price?: number | null;
+  Qty?: number | null;
+  Category?: string | null;
+  IsSpicy?: boolean;
+  IsDeliveryAllow?: boolean;
+  Status?: string | null;
+  Image?: string | null;
+  ImageByte?: string | null;
+}
+
+/**
+ * Customer voucher returned by POST /api/MemberVoucher/GetVoucherByPhone
+ */
+export interface VoucherItem {
+  Id?: number;
+  RewardId?: string;
+  Name?: string | null;
+  Title?: string | null;
+  SubTitle?: string | null;
+  ShortTitle?: string | null;
+  Type?: string | null;
+  Point?: number | null;
+  Description?: string | null;
+  TnC?: string | null;
+  CreateDate?: string | null;
+  ExpireDate?: string | null;
+  Status?: string | null;
+  Category?: string | null;
+  DiscountAmount?: number | null;
+}
+
+/**
+ * Transaction history item returned by POST /api/History/GetAllRecordByPhoneNumber
+ */
+export interface HistoryRecord {
+  Id?: number;
+  HistoryId?: string;
+  Type?: string | null;
+  PhoneNumber?: string | null;
+  Status?: string | null;
+  DateTime?: string | null;
+  ReferenceNumber?: string | null;
+  MerchantId?: string | null;
+  Amount?: number | null;
+  Stamp?: number | null;
+  Description?: string | null;
+  Point?: number | null;
+}
