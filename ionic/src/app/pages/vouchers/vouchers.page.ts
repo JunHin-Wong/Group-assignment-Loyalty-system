@@ -14,6 +14,7 @@ import {
 } from 'ionicons/icons';
 import QRCode from 'qrcode';
 
+import { environment } from '../../../environments/environment';
 import type { CustomerSession, RewardItem, VoucherItem } from '../../core/models/member.model';
 import { AuthService } from '../../core/services/auth.service';
 import { HomeService } from '../../core/services/home.service';
@@ -45,6 +46,9 @@ export class VouchersPage implements OnInit {
   selectedVoucher: VoucherItem | null = null;
   selectedReward: RewardItem | null = null;
   qrCodeUrl = '';
+
+  // Track any broken image URLs so we can fall back to an icon
+  private failedImageIds = new Set<number>();
 
   private authService = inject(AuthService);
   private homeService = inject(HomeService);
@@ -276,13 +280,34 @@ export class VouchersPage implements OnInit {
     return voucher.ShortTitle || voucher.Category || 'Member Perk';
   }
 
-  // Convert API ImageByte (if available) to a displayable image source
+  // Get image src from Base64 ImageByte or server Image filename (e.g. https://.../file.jpg)
   getRewardImageSrc(reward: RewardItem): string | null {
-    const raw = reward.ImageByte?.trim();
-    if (!raw) {
+    const id = reward.Id ?? -1;
+    if (this.failedImageIds.has(id)) {
       return null;
     }
-    return raw.startsWith('data:image') ? raw : `data:image/jpeg;base64,${raw}`;
+
+    const base64 = reward.ImageByte?.trim();
+    if (base64) {
+      return base64.startsWith('data:image') ? base64 : `data:image/jpeg;base64,${base64}`;
+    }
+
+    const fileName = reward.Image?.trim();
+    if (fileName) {
+      if (fileName.startsWith('http://') || fileName.startsWith('https://')) {
+        return fileName;
+      }
+      return `${environment.apiBaseUrl}/${fileName.replace(/^\/+/, '')}`;
+    }
+
+    return null;
+  }
+
+  onRewardImageError(rewardId: number | undefined): void {
+    if (rewardId !== undefined) {
+      this.failedImageIds.add(rewardId);
+      this.cdr.markForCheck();
+    }
   }
 
   // Format date nicely like "Dec 31, 2026"

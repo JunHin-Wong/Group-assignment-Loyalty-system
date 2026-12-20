@@ -25,6 +25,7 @@ import {
 } from 'ionicons/icons';
 import QRCode from 'qrcode';
 
+import { environment } from '../../environments/environment';
 import type { CustomerSession, MenuItem, RewardItem } from '../core/models/member.model';
 import { AuthService } from '../core/services/auth.service';
 import { HomeService } from '../core/services/home.service';
@@ -50,12 +51,10 @@ export class HomePage implements OnInit {
 
   // Loading states so we can show spinners
   isLoadingPoints = false;
-  isLoadingRewards = false;
   isLoadingMenu = false;
 
-  // Modals for Enlarged QR, Reward details, and Menu details
+  // Modals for Enlarged QR and Menu details
   showQrModal = false;
-  selectedReward: RewardItem | null = null;
   selectedMenuItem: MenuItem | null = null;
 
   // Services and controllers
@@ -67,6 +66,9 @@ export class HomePage implements OnInit {
 
   // Prevents calling the API twice on first page load
   private skipFirstEnter = true;
+
+  // Track broken images so they fall back cleanly to icons
+  private failedImages = new Set<string>();
 
   constructor() {
     // Register all Ionicons used on this page
@@ -189,20 +191,15 @@ export class HomePage implements OnInit {
     });
   }
 
-  // Fetch available rewards from GET /api/MemberReward/GetRewards
+  // Fetch rewards to compute the Loyalty Card's next-reward progress bar
   loadRewards(): void {
-    this.isLoadingRewards = true;
-    this.cdr.markForCheck();
-
     this.homeService.getRewards().subscribe({
       next: (list) => {
         this.rewards = Array.isArray(list) ? list : [];
-        this.isLoadingRewards = false;
         this.cdr.markForCheck();
       },
       error: () => {
         this.rewards = [];
-        this.isLoadingRewards = false;
         this.cdr.markForCheck();
       },
     });
@@ -324,39 +321,40 @@ export class HomePage implements OnInit {
     };
   }
 
-  // Progress bar percentage for an individual reward card
-  getRewardProgress(reward: RewardItem): number {
-    const needed = reward.Point ?? 0;
-    const current = this.user?.point ?? 0;
-    if (needed <= 0 || current >= needed) {
-      return 100;
-    }
-    return Math.min(100, Math.max(8, Math.round((current / needed) * 100)));
-  }
-
-  // Check if customer has enough points for a reward
-  isRedeemable(reward: RewardItem): boolean {
-    const needed = reward.Point ?? 0;
-    const current = this.user?.point ?? 0;
-    return current >= needed;
-  }
-
-  // Return a clean icon name for each reward card
-  getRewardIcon(index: number): string {
-    const icons = ['gift-outline', 'pricetag-outline', 'star-outline'];
-    return icons[index % icons.length];
-  }
-
-  // Convert API ImageByte (if present) into a usable image src
-  getMenuImageSrc(item: MenuItem): string | null {
-    const raw = item.ImageByte?.trim();
-    if (!raw) {
+  // Build image URL from Base64 ImageByte or server Image filename
+  private buildImageSrc(
+    key: string,
+    imageByte: string | null | undefined,
+    imageName: string | null | undefined,
+  ): string | null {
+    if (this.failedImages.has(key)) {
       return null;
     }
-    if (raw.startsWith('data:image')) {
-      return raw;
+
+    const base64 = imageByte?.trim();
+    if (base64) {
+      return base64.startsWith('data:image') ? base64 : `data:image/jpeg;base64,${base64}`;
     }
-    return `data:image/jpeg;base64,${raw}`;
+
+    const fileName = imageName?.trim();
+    if (fileName) {
+      if (fileName.startsWith('http://') || fileName.startsWith('https://')) {
+        return fileName;
+      }
+      return `${environment.apiBaseUrl}/${fileName.replace(/^\/+/, '')}`;
+    }
+
+    return null;
+  }
+
+  // Convert API ImageByte or Image filename into a usable image src
+  getMenuImageSrc(item: MenuItem): string | null {
+    return this.buildImageSrc(`menu-${item.Id ?? ''}`, item.ImageByte, item.Image);
+  }
+
+  onImageError(key: string): void {
+    this.failedImages.add(key);
+    this.cdr.markForCheck();
   }
 
   // Select a menu category filter pill
@@ -373,15 +371,6 @@ export class HomePage implements OnInit {
     this.showQrModal = false;
   }
 
-  // Open or close reward detail modal
-  openRewardDetail(reward: RewardItem): void {
-    this.selectedReward = reward;
-  }
-
-  closeRewardDetail(): void {
-    this.selectedReward = null;
-  }
-
   // Open or close menu detail modal
   openMenuDetail(item: MenuItem): void {
     this.selectedMenuItem = item;
@@ -391,11 +380,7 @@ export class HomePage implements OnInit {
     this.selectedMenuItem = null;
   }
 
-  // Navigate to other tabs from Home shortcuts
-  goToVouchers(): void {
-    void this.router.navigateByUrl('/tabs/vouchers');
-  }
-
+  // Navigate to Profile from Home header avatar
   goToProfile(): void {
     void this.router.navigateByUrl('/tabs/profile');
   }

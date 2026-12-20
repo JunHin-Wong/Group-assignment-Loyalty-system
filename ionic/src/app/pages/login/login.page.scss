@@ -4,7 +4,7 @@
 
 .login-shell {
   position: relative;
-  min-height: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -90,10 +90,14 @@
 .form-section {
   position: relative;
   z-index: 1;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   width: 100%;
   max-width: 420px;
   margin: 0 auto;
-  padding: 28px 20px 16px;
+  padding: 28px 20px 24px;
 }
 
 .heading-group {

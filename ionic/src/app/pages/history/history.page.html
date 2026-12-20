@@ -1,4 +1,4 @@
-<ion-content [fullscreen]="true" class="tab-page-content">
+<ion-content [fullscreen]="true" [scrollY]="false" class="history-content">
   <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
     <ion-refresher-content
       pullingText="Pull to refresh history"
@@ -7,71 +7,181 @@
     ></ion-refresher-content>
   </ion-refresher>
 
-  <div class="tab-page-shell">
-    <!-- Top Header -->
-    <header class="page-header">
-      <div>
-        <h1 class="page-title">Point History</h1>
-        <p class="page-subtitle">Newest transactions shown first</p>
+  <div class="history-shell">
+    <!-- Top Curved Terracotta Header (#D95D39) -->
+    <header class="hero-header">
+      <div class="hero-circle hero-circle--right" aria-hidden="true"></div>
+      <div class="hero-circle hero-circle--left" aria-hidden="true"></div>
+
+      <div class="header-bar">
+        <button
+          type="button"
+          class="header-icon-btn"
+          (click)="goBackHome()"
+          aria-label="Back to home"
+        >
+          <ion-icon name="arrow-back-outline" aria-hidden="true"></ion-icon>
+        </button>
+
+        <h1 class="header-title">History</h1>
+
+        <button
+          type="button"
+          class="header-icon-btn"
+          (click)="loadHistory()"
+          [disabled]="isLoading"
+          aria-label="Refresh history"
+        >
+          <ion-icon name="refresh-outline" aria-hidden="true"></ion-icon>
+        </button>
       </div>
-      <button
-        type="button"
-        class="header-refresh-btn"
-        (click)="loadHistory()"
-        [disabled]="isLoading"
-        aria-label="Refresh history"
-      >
-        <ion-icon name="refresh-outline" aria-hidden="true"></ion-icon>
-      </button>
     </header>
 
     <main class="page-body">
+      <!-- Category Filter Pills -->
+      <div class="filter-scroll" role="tablist" aria-label="Filter history by category">
+        @for (cat of categories; track cat) {
+          <button
+            type="button"
+            class="filter-pill"
+            [class.filter-pill--active]="selectedCategory === cat"
+            (click)="selectCategory(cat)"
+          >
+            {{ cat }}
+          </button>
+        }
+      </div>
+
+      <!-- Loading, Empty, or Grouped History List -->
       @if (isLoading) {
         <div class="state-box">
           <ion-spinner name="crescent" color="primary"></ion-spinner>
-          <p>Loading transaction history...</p>
+          <span>Loading transaction history...</span>
         </div>
-      } @else if (records.length === 0) {
+      } @else if (groupedRecords.length === 0) {
         <div class="state-box state-box--empty">
           <ion-icon name="receipt-outline" aria-hidden="true"></ion-icon>
           <h2>No transactions yet</h2>
-          <p>Your earned points and redeemed rewards will appear here.</p>
+          <p>
+            @if (selectedCategory === 'All') {
+              Your earned points, redeemed rewards, and vouchers will appear here.
+            } @else {
+              No {{ selectedCategory.toLowerCase() }} records found.
+            }
+          </p>
         </div>
       } @else {
-        <div class="card-list">
-          @for (item of records; track item.Id ?? $index) {
-            <article class="history-card">
-              <span
-                class="history-icon"
-                [class.history-icon--spent]="(item.Point ?? 0) < 0"
-              >
-                <ion-icon
-                  [name]="(item.Point ?? 0) < 0 ? 'arrow-down-circle-outline' : 'arrow-up-circle-outline'"
-                  aria-hidden="true"
-                ></ion-icon>
-              </span>
+        @for (group of groupedRecords; track group.monthLabel) {
+          <section class="month-group" [attr.aria-label]="group.monthLabel">
+            <h2 class="month-heading">{{ group.monthLabel }}</h2>
 
-              <div class="history-content">
-                <h2 class="history-title">
-                  {{ item.Description || item.Type || 'Loyalty Transaction' }}
-                </h2>
-                <p class="history-date">
-                  <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
-                  <span>{{ formatDate(item.DateTime) }}</span>
-                </p>
-              </div>
+            <div class="record-list">
+              @for (item of group.items; track item.Id ?? $index) {
+                <button
+                  type="button"
+                  class="record-card"
+                  (click)="openRecordDetail(item)"
+                >
+                  <span class="record-icon">
+                    <ion-icon [name]="getRecordIcon(item)" aria-hidden="true"></ion-icon>
+                  </span>
 
-              <span
-                class="history-points"
-                [class.history-points--positive]="(item.Point ?? 0) >= 0"
-                [class.history-points--negative]="(item.Point ?? 0) < 0"
-              >
-                {{ formatPoints(item.Point) }}
-              </span>
-            </article>
-          }
-        </div>
+                  <div class="record-info">
+                    <h3 class="record-title">{{ getRecordTitle(item) }}</h3>
+                    <p class="record-date">{{ formatDateTime(item.DateTime) }}</p>
+                  </div>
+
+                  <span
+                    class="record-points"
+                    [class.record-points--positive]="(item.Point ?? 0) > 0"
+                    [class.record-points--negative]="(item.Point ?? 0) < 0"
+                    [class.record-points--neutral]="(item.Point ?? 0) === 0"
+                  >
+                    {{ getPointsLabel(item) }}
+                  </span>
+                </button>
+              }
+            </div>
+          </section>
+        }
       }
     </main>
   </div>
+
+  <!-- Transaction Detail Modal -->
+  <ion-modal [isOpen]="selectedRecord !== null" (didDismiss)="closeRecordDetail()">
+    <ng-template>
+      @if (selectedRecord; as record) {
+        <div class="modal-sheet">
+          <div class="modal-header">
+            <h2>Transaction Details</h2>
+            <button
+              type="button"
+              class="modal-close-btn"
+              (click)="closeRecordDetail()"
+              aria-label="Close transaction details"
+            >
+              <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+            </button>
+          </div>
+
+          <div class="detail-body">
+            <div class="detail-top">
+              <span class="record-icon record-icon--lg">
+                <ion-icon [name]="getRecordIcon(record)" aria-hidden="true"></ion-icon>
+              </span>
+              <span
+                class="detail-points"
+                [class.record-points--positive]="(record.Point ?? 0) > 0"
+                [class.record-points--negative]="(record.Point ?? 0) < 0"
+                [class.record-points--neutral]="(record.Point ?? 0) === 0"
+              >
+                {{ getPointsLabel(record) }}
+              </span>
+            </div>
+
+            <h3 class="detail-title">{{ getRecordTitle(record) }}</h3>
+
+            @if (record.Description) {
+              <p class="detail-desc">{{ record.Description }}</p>
+            }
+
+            <div class="detail-info-card">
+              <div class="detail-row">
+                <span>Date &amp; Time</span>
+                <strong>{{ formatDateTime(record.DateTime) }}</strong>
+              </div>
+              @if (record.Amount && record.Amount > 0) {
+                <div class="detail-row">
+                  <span>Bill Amount</span>
+                  <strong>RM {{ record.Amount | number: '1.2-2' }}</strong>
+                </div>
+              }
+              @if (record.ReferenceNumber) {
+                <div class="detail-row">
+                  <span>Reference No.</span>
+                  <strong>{{ record.ReferenceNumber }}</strong>
+                </div>
+              }
+              @if (record.Status) {
+                <div class="detail-row">
+                  <span>Status</span>
+                  <strong>{{ record.Status }}</strong>
+                </div>
+              }
+            </div>
+
+            <ion-button
+              expand="block"
+              color="primary"
+              class="modal-action-btn"
+              (click)="closeRecordDetail()"
+            >
+              Close
+            </ion-button>
+          </div>
+        </div>
+      }
+    </ng-template>
+  </ion-modal>
 </ion-content>

@@ -3,15 +3,18 @@
 }
 
 .vouchers-shell {
-  min-height: 100%;
+  height: 100%;
   max-width: 480px;
   margin: 0 auto;
-  padding-bottom: 108px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 /* Top Curved Header (#D95D39) */
 .hero-header {
   position: relative;
+  flex-shrink: 0;
   overflow: hidden;
   background: linear-gradient(155deg, #e06b47 0%, #d95d39 60%, #c8512e 100%);
   color: #fff;
@@ -58,12 +61,21 @@
   font-weight: 800;
 }
 
-/* Main Body & Floating Balance Card */
-.page-body {
-  padding: 0 16px;
+/* Fixed Balance Card & Scrollable Vouchers Area */
+.pinned-card-wrap {
+  flex-shrink: 0;
+  padding: 0 16px 8px;
   margin-top: -66px;
   position: relative;
   z-index: 2;
+}
+
+.page-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 16px 108px;
 }
 
 .balance-card {

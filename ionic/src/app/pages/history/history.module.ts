@@ -1,8 +1,10 @@
 import { CommonModule } from '@angular/common';
 import { NgModule } from '@angular/core';
 import {
+  IonButton,
   IonContent,
   IonIcon,
+  IonModal,
   IonRefresher,
   IonRefresherContent,
   IonSpinner,
@@ -20,6 +22,8 @@ import { HistoryPage } from './history.page';
     IonRefresherContent,
     IonSpinner,
     IonIcon,
+    IonModal,
+    IonButton,
   ],
   declarations: [HistoryPage],
 })

@@ -1,4 +1,4 @@
-<ion-content [fullscreen]="true" class="vouchers-content">
+<ion-content [fullscreen]="true" [scrollY]="false" class="vouchers-content">
   <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
     <ion-refresher-content
       pullingText="Pull to refresh vouchers"
@@ -36,8 +36,8 @@
       </div>
     </header>
 
-    <main class="page-body">
-      <!-- Floating Points Balance Card -->
+    <!-- Fixed Points Balance Card (does not scroll) -->
+    <div class="pinned-card-wrap">
       <section class="balance-card" aria-label="Your points balance">
         <span class="balance-eyebrow">YOUR POINTS BALANCE</span>
 
@@ -60,7 +60,10 @@
           ></div>
         </div>
       </section>
+    </div>
 
+    <!-- Scrollable Vouchers & Rewards Area -->
+    <main class="page-body">
       <!-- Section 1: MY VOUCHERS (Ticket-style Coupon Cards) -->
       <section class="content-section" aria-label="My vouchers">
         <p class="section-eyebrow">MY VOUCHERS</p>
@@ -175,6 +178,7 @@
                       [src]="imgSrc"
                       [alt]="reward.Name || reward.Title || 'Reward'"
                       class="reward-img"
+                      (error)="onRewardImageError(reward.Id)"
                     />
                   } @else {
                     <ion-icon name="gift-outline" aria-hidden="true"></ion-icon>

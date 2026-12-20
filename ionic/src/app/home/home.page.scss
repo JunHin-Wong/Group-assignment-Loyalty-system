@@ -3,15 +3,18 @@
 }
 
 .home-shell {
-  min-height: 100%;
+  height: 100%;
   max-width: 480px;
   margin: 0 auto;
-  padding-bottom: 108px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 /* Top Curved Header (#D95D39) */
 .hero-header {
   position: relative;
+  flex-shrink: 0;
   overflow: hidden;
   background: linear-gradient(155deg, #e06b47 0%, #d95d39 60%, #c8512e 100%);
   color: #fff;
@@ -140,12 +143,21 @@
   color: rgba(255, 255, 255, 0.9);
 }
 
-/* Main Body & Loyalty Card */
-.main-body {
-  padding: 0 18px;
+/* Fixed Loyalty Card & Scrollable Menu Area */
+.pinned-card-wrap {
+  flex-shrink: 0;
+  padding: 0 18px 8px;
   margin-top: -66px;
   position: relative;
   z-index: 2;
+}
+
+.main-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 18px 108px;
 }
 
 .loyalty-card {
@@ -400,91 +412,6 @@
   p {
     margin: 0;
   }
-}
-
-/* Rewards Carousel */
-.rewards-scroll {
-  display: flex;
-  gap: 12px;
-  overflow-x: auto;
-  padding-bottom: 6px;
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-}
-
-.reward-card {
-  flex: 0 0 164px;
-  text-align: left;
-  background: #fff;
-  border: 1px solid #f0e3da;
-  border-radius: 16px;
-  padding: 14px;
-  box-shadow: 0 4px 14px rgba(31, 29, 27, 0.05);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  cursor: pointer;
-}
-
-.reward-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.reward-icon-box {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  background: #fdf0ea;
-  color: #d95d39;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 18px;
-}
-
-.reward-pts-pill {
-  padding: 4px 8px;
-  border-radius: 8px;
-  background: #fdece4;
-  color: #d95d39;
-  font-size: 11px;
-  font-weight: 800;
-}
-
-.reward-name {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 700;
-  color: #1f1d1b;
-  line-height: 1.28;
-}
-
-.mini-progress-track {
-  height: 6px;
-  border-radius: 999px;
-  background: #f5e2d8;
-  overflow: hidden;
-}
-
-.mini-progress-fill {
-  height: 100%;
-  border-radius: 999px;
-  background: #d95d39;
-}
-
-.reward-status {
-  font-size: 11px;
-  font-weight: 600;
-  color: #6e625b;
-}
-
-.reward-status--ready {
-  color: #2a854e;
 }
 
 /* Category Pills & Menu Grid */
