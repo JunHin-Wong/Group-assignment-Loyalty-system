@@ -65,6 +65,127 @@ public class LoyaltyApiService
         }
     }
 
+    /// <summary>
+    /// W2: Fetch latest member profile & points via POST /api/MemberDetails/GetMemberDetails.
+    /// </summary>
+    public async Task<MemberProfile?> GetMemberDetailsAsync(string phoneNumber)
+    {
+        try
+        {
+            var payload = new { PhoneNumber = phoneNumber };
+            HttpResponseMessage response = await _httpClient.PostAsJsonAsync(
+                "/api/MemberDetails/GetMemberDetails",
+                payload);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                return null;
+            }
+
+            return await response.Content.ReadFromJsonAsync<MemberProfile>(JsonOptions);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// W2: Fetch customer transaction history via POST /api/History/GetAllRecordByPhoneNumber.
+    /// </summary>
+    public async Task<List<HistoryRecord>> GetHistoryByPhoneAsync(string phoneNumber)
+    {
+        try
+        {
+            var payload = new { PhoneNumber = phoneNumber };
+            HttpResponseMessage response = await _httpClient.PostAsJsonAsync(
+                "/api/History/GetAllRecordByPhoneNumber",
+                payload);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                return new List<HistoryRecord>();
+            }
+
+            List<HistoryRecord>? records = await response.Content.ReadFromJsonAsync<List<HistoryRecord>>(JsonOptions);
+            return records ?? new List<HistoryRecord>();
+        }
+        catch
+        {
+            return new List<HistoryRecord>();
+        }
+    }
+
+    /// <summary>
+    /// W3: Fetch available rewards via GET /api/MemberReward/GetRewards.
+    /// </summary>
+    public async Task<List<RewardItem>> GetRewardsAsync()
+    {
+        try
+        {
+            HttpResponseMessage response = await _httpClient.GetAsync("/api/MemberReward/GetRewards");
+            if (!response.IsSuccessStatusCode)
+            {
+                return new List<RewardItem>();
+            }
+
+            List<RewardItem>? rewards = await response.Content.ReadFromJsonAsync<List<RewardItem>>(JsonOptions);
+            return rewards ?? new List<RewardItem>();
+        }
+        catch
+        {
+            return new List<RewardItem>();
+        }
+    }
+
+    /// <summary>
+    /// Fetch customer's active vouchers via POST /api/MemberVoucher/GetVoucherByPhone.
+    /// </summary>
+    public async Task<List<VoucherItem>> GetVouchersByPhoneAsync(string phoneNumber)
+    {
+        try
+        {
+            var payload = new { PhoneNumber = phoneNumber };
+            HttpResponseMessage response = await _httpClient.PostAsJsonAsync(
+                "/api/MemberVoucher/GetVoucherByPhone",
+                payload);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                return new List<VoucherItem>();
+            }
+
+            List<VoucherItem>? vouchers = await response.Content.ReadFromJsonAsync<List<VoucherItem>>(JsonOptions);
+            return vouchers ?? new List<VoucherItem>();
+        }
+        catch
+        {
+            return new List<VoucherItem>();
+        }
+    }
+
+    /// <summary>
+    /// Fetch active menu items (browse-only) via GET /api/MemberMenu/GetMenuStatusActive.
+    /// </summary>
+    public async Task<List<MenuItem>> GetActiveMenuAsync()
+    {
+        try
+        {
+            HttpResponseMessage response = await _httpClient.GetAsync("/api/MemberMenu/GetMenuStatusActive");
+            if (!response.IsSuccessStatusCode)
+            {
+                return new List<MenuItem>();
+            }
+
+            List<MenuItem>? menu = await response.Content.ReadFromJsonAsync<List<MenuItem>>(JsonOptions);
+            return menu ?? new List<MenuItem>();
+        }
+        catch
+        {
+            return new List<MenuItem>();
+        }
+    }
+
     private static string FormatErrorMessage(string rawError)
     {
         if (rawError.Contains("Incorrect Password", StringComparison.OrdinalIgnoreCase))
