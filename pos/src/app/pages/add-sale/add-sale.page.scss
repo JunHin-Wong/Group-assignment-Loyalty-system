@@ -1,0 +1,100 @@
+.customer-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
+}
+
+.avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: var(--ion-color-primary);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.customer-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.customer-name {
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.customer-points {
+  font-size: 12px;
+  color: var(--ion-color-medium);
+}
+
+.nav-toolbar {
+  --min-height: 48px;
+}
+
+.nav-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 4px 12px;
+  justify-content: space-between;
+}
+
+.nav-tab-btn {
+  flex: 1;
+  min-height: 40px;
+  margin: 0;
+  font-size: 12px;
+}
+
+.form-container {
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 8px;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ion-text-color);
+}
+
+.pos-input {
+  min-height: 48px;
+  --padding-top: 12px;
+  --padding-bottom: 12px;
+}
+
+.readonly-input {
+  opacity: 0.85;
+}
+
+.error-text p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.confirm-btn {
+  min-height: 48px;
+  margin-top: 8px;
+  font-weight: 600;
+}
+
+.btn-spinner {
+  margin-right: 8px;
+}

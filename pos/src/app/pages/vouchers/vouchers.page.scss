@@ -1,0 +1,121 @@
+.customer-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
+}
+
+.avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: var(--ion-color-primary);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.customer-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.customer-name {
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.customer-points {
+  font-size: 12px;
+  color: var(--ion-color-medium);
+}
+
+.nav-toolbar {
+  --min-height: 48px;
+}
+
+.nav-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 4px 12px;
+  justify-content: space-between;
+}
+
+.nav-tab-btn {
+  flex: 1;
+  min-height: 44px;
+  margin: 0;
+  font-size: 12px;
+}
+
+.page-container {
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.loading-state,
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 16px;
+  text-align: center;
+  color: var(--ion-color-medium);
+  gap: 12px;
+}
+
+.error-text {
+  display: block;
+  text-align: center;
+  padding: 16px;
+}
+
+.voucher-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.voucher-card {
+  margin: 0;
+}
+
+.card-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.card-header-row ion-card-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.card-header-row ion-badge {
+  flex-shrink: 0;
+  white-space: nowrap;
+  margin-top: 2px;
+}
+
+.expiry-text {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--ion-color-medium);
+}
+
+.redeem-btn {
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.btn-spinner {
+  margin-right: 8px;
+}
