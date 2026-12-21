@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { lastValueFrom } from 'rxjs';
+import { AlertService } from '../../core/services/alert.service';
 import { MemberProfile, PosApiService } from '../../core/services/pos-api.service';
 import { PosStateService } from '../../core/services/pos-state.service';
 
@@ -8,6 +9,7 @@ export interface TransactionRecordViewModel {
   primaryValue: string;
   referenceOrDescription: string;
   formattedDate: string;
+  timestamp: number;
 }
 
 @Component({
@@ -27,7 +29,8 @@ export class TransactionsPage implements OnInit {
   constructor(
     private posApi: PosApiService,
     private posState: PosStateService,
-    private router: Router
+    private router: Router,
+    private alertService: AlertService
   ) {}
 
   ngOnInit(): void {
@@ -75,16 +78,16 @@ export class TransactionsPage implements OnInit {
       const spendList = Array.isArray(spendRes) ? spendRes : [];
       const pointList = Array.isArray(pointRes) ? pointRes : [];
 
-      this.spendRecords = spendList.map((item) =>
-        this.mapSpendRecord(item as Record<string, unknown>)
-      );
-      this.pointRecords = pointList.map((item) =>
-        this.mapPointRecord(item as Record<string, unknown>)
-      );
+      this.spendRecords = spendList
+        .map((item) => this.mapSpendRecord(item as Record<string, unknown>))
+        .sort((a, b) => b.timestamp - a.timestamp);
+      this.pointRecords = pointList
+        .map((item) => this.mapPointRecord(item as Record<string, unknown>))
+        .sort((a, b) => b.timestamp - a.timestamp);
     } catch {
-      this.errorMessage = 'Failed to load transactions. Please try again.';
       this.spendRecords = [];
       this.pointRecords = [];
+      await this.alertService.showError('Failed to load transactions. Please try again.');
     } finally {
       this.isLoading = false;
     }
@@ -96,11 +99,9 @@ export class TransactionsPage implements OnInit {
     const referenceOrDescription = String(
       raw['ReferenceNumber'] ?? raw['Description'] ?? raw['PaymentMethod'] ?? 'Spend'
     );
-    const formattedDate = this.formatDate(
-      raw['CreatedDate'] ?? raw['TransactionDate'] ?? raw['Date'] ?? raw['CreatedAt']
-    );
+    const { formattedDate, timestamp } = this.extractDateInfo(raw);
 
-    return { primaryValue, referenceOrDescription, formattedDate };
+    return { primaryValue, referenceOrDescription, formattedDate, timestamp };
   }
 
   private mapPointRecord(raw: Record<string, unknown>): TransactionRecordViewModel {
@@ -109,21 +110,77 @@ export class TransactionsPage implements OnInit {
     const referenceOrDescription = String(
       raw['Description'] ?? raw['ReferenceNumber'] ?? raw['Remark'] ?? 'Points'
     );
-    const formattedDate = this.formatDate(
-      raw['CreatedDate'] ?? raw['TransactionDate'] ?? raw['Date'] ?? raw['CreatedAt']
-    );
+    const { formattedDate, timestamp } = this.extractDateInfo(raw);
 
-    return { primaryValue, referenceOrDescription, formattedDate };
+    return { primaryValue, referenceOrDescription, formattedDate, timestamp };
   }
 
-  private formatDate(value: unknown): string {
-    if (!value) {
-      return '-';
+  private extractDateInfo(raw: Record<string, unknown>): { formattedDate: string; timestamp: number } {
+    const candidateKeys = [
+      'CreatedDate',
+      'TransactionDate',
+      'SpendDate',
+      'CreateTime',
+      'CreatedAt',
+      'CreatedOn',
+      'Date',
+      'DateTime',
+      'TransactionTime',
+      'AssignDate',
+      'PointDate',
+      'Timestamp',
+      'createdDate',
+      'transactionDate',
+      'spendDate',
+      'createTime',
+      'createdAt',
+      'createdOn',
+      'date',
+      'dateTime',
+      'timestamp',
+    ];
+
+    let rawValue: unknown = undefined;
+    for (const key of candidateKeys) {
+      if (raw[key] !== undefined && raw[key] !== null && String(raw[key]).trim() !== '') {
+        rawValue = raw[key];
+        break;
+      }
     }
-    const parsed = new Date(String(value));
+
+    if (rawValue === undefined) {
+      const fallbackKey = Object.keys(raw).find((k) => {
+        const lower = k.toLowerCase();
+        return (
+          (lower.includes('date') || lower.includes('time')) &&
+          raw[k] !== undefined &&
+          raw[k] !== null &&
+          String(raw[k]).trim() !== ''
+        );
+      });
+      if (fallbackKey) {
+        rawValue = raw[fallbackKey];
+      }
+    }
+
+    if (!rawValue) {
+      return { formattedDate: '-', timestamp: 0 };
+    }
+
+    const parsed = new Date(String(rawValue));
     if (Number.isNaN(parsed.getTime())) {
-      return String(value);
+      return { formattedDate: String(rawValue), timestamp: 0 };
     }
-    return parsed.toLocaleString();
+
+    const formattedDate = parsed.toLocaleString('en-GB', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    });
+
+    return { formattedDate, timestamp: parsed.getTime() };
   }
 }

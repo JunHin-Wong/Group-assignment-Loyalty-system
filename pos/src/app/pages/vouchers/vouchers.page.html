@@ -68,7 +68,7 @@
           <div class="card-header-row">
             <ion-card-title>{{ voucher.title }}</ion-card-title>
             <ion-badge
-              [color]="voucher.isUsed ? 'medium' : voucher.isExpired ? 'danger' : 'success'"
+              [color]="voucher.isUsed ? 'medium' : voucher.isExpired ? 'danger' : 'primary'"
             >
               {{ voucher.statusLabel }}
             </ion-badge>
@@ -82,7 +82,7 @@
           <p class="expiry-text">Expires: {{ voucher.expiryDateText }}</p>
           <ion-button
             expand="block"
-            color="success"
+            color="primary"
             class="redeem-btn"
             [disabled]="!voucher.canRedeem || redeemingId !== null"
             (click)="onRedeemClick(voucher)"

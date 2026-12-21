@@ -1,8 +1,9 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { AlertController, ToastController } from '@ionic/angular';
+import { AlertController } from '@ionic/angular';
 import { lastValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { AlertService } from '../../core/services/alert.service';
 import { MemberProfile, PosApiService } from '../../core/services/pos-api.service';
 import { PosStateService } from '../../core/services/pos-state.service';
 
@@ -36,7 +37,7 @@ export class VouchersPage implements OnInit {
     private posState: PosStateService,
     private router: Router,
     private alertController: AlertController,
-    private toastController: ToastController
+    private alertService: AlertService
   ) {}
 
   ngOnInit(): void {
@@ -73,8 +74,8 @@ export class VouchersPage implements OnInit {
       const list = Array.isArray(response) ? response : [];
       this.vouchers = list.map((item, idx) => this.mapVoucher(item as Record<string, unknown>, idx));
     } catch {
-      this.errorMessage = 'Failed to load vouchers. Please try again.';
       this.vouchers = [];
+      await this.alertService.showError('Failed to load vouchers. Please try again.');
     } finally {
       this.isLoading = false;
     }
@@ -88,6 +89,7 @@ export class VouchersPage implements OnInit {
     const alert = await this.alertController.create({
       header: 'Redeem Voucher',
       message: `Enter staff password to redeem "${voucher.title}".`,
+      backdropDismiss: false,
       inputs: [
         {
           name: 'staffPassword',
@@ -215,12 +217,10 @@ export class VouchersPage implements OnInit {
     message: string,
     color: 'success' | 'danger' | 'warning'
   ): Promise<void> {
-    const toast = await this.toastController.create({
-      message,
-      duration: 3000,
-      color,
-      position: 'top',
-    });
-    await toast.present();
+    if (color === 'success') {
+      await this.alertService.showSuccess(message);
+    } else {
+      await this.alertService.showError(message);
+    }
   }
 }

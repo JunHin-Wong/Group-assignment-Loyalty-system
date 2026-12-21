@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 import { PosApiService } from '../../core/services/pos-api.service';
 import { PosStateService } from '../../core/services/pos-state.service';
+import { AlertService } from '../../core/services/alert.service';
 
 @Component({
   selector: 'app-login',
@@ -19,7 +20,8 @@ export class LoginPage {
   constructor(
     private posApi: PosApiService,
     private posState: PosStateService,
-    private router: Router
+    private router: Router,
+    private alertService: AlertService
   ) {}
 
   onLogin(): void {
@@ -27,7 +29,7 @@ export class LoginPage {
     const pwd = this.password;
 
     if (!id || !pwd) {
-      this.errorMessage = 'Please enter Merchant ID and Password.';
+      this.alertService.showError('Please enter Merchant ID and Password.');
       return;
     }
 
@@ -40,13 +42,15 @@ export class LoginPage {
       .subscribe({
         next: (profile) => {
           this.posState.setMerchant(profile);
+          this.alertService.showSuccess('Login successful.');
           this.router.navigate(['/find-customer']);
         },
         error: (err) => {
-          this.errorMessage =
+          const msg =
             err?.error?.message ||
             err?.error?.Message ||
             'Login failed. Please check your Merchant ID and Password.';
+          this.alertService.showError(msg);
         },
       });
   }

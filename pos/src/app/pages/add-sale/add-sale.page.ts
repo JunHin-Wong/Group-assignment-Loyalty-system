@@ -1,8 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { ToastController } from '@ionic/angular';
 import { lastValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { AlertService } from '../../core/services/alert.service';
 import { MemberProfile, PosApiService } from '../../core/services/pos-api.service';
 import { PosStateService } from '../../core/services/pos-state.service';
 
@@ -23,7 +23,8 @@ export class AddSalePage implements OnInit {
     private posApi: PosApiService,
     private posState: PosStateService,
     private router: Router,
-    private toastController: ToastController
+    private alertService: AlertService,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
@@ -62,18 +63,18 @@ export class AddSalePage implements OnInit {
 
     const customer = this.posState.getCustomer() ?? this.customer;
     if (!customer || !customer.PhoneNumber) {
-      this.errorMessage = 'No customer selected. Please select a customer first.';
+      await this.alertService.showError('No customer selected. Please select a customer first.');
       return;
     }
 
     const amount = this.parsedAmount;
     if (amount <= 0) {
-      this.errorMessage = 'Please enter a valid amount greater than 0.';
+      await this.alertService.showError('Please enter a valid amount greater than 0.');
       return;
     }
 
     if (!this.staffPassword.trim()) {
-      this.errorMessage = 'Please enter your staff password.';
+      await this.alertService.showError('Please enter your staff password.');
       return;
     }
 
@@ -83,15 +84,12 @@ export class AddSalePage implements OnInit {
     const staffName = (env['staffName'] as string) || '';
 
     this.isLoading = true;
-    try {
-      // 1. Record initial oldPoints from PosStateService (or fetch if missing)
-      let oldPoints = Number(customer.Point ?? 0);
-      if (customer.Point === undefined || customer.Point === null) {
-        const initialDetails = await lastValueFrom(this.posApi.getMemberDetails(customer.PhoneNumber));
-        oldPoints = Number(initialDetails?.Point ?? 0);
-      }
+ try {
+      // 1. 每次消费前实时调用 scanMember 拿最新的 oldPoints
+      const initialDetails = await lastValueFrom(this.posApi.scanMember(customer.PhoneNumber));
+      const oldPoints = Number(initialDetails?.Point ?? 0);
 
-      // 2. Call cashSpend
+      // 2. 调用 cashSpend
       await lastValueFrom(
         this.posApi.cashSpend({
           ReferenceNumber: 'POS-' + Date.now(),
@@ -109,11 +107,11 @@ export class AddSalePage implements OnInit {
         })
       );
 
-      // 3. Immediately call getMemberDetails to check the new Point balance
-      let latestDetails = await lastValueFrom(this.posApi.getMemberDetails(customer.PhoneNumber));
+      // 3. 马上再调用 scanMember 拿真实的新积分
+      let latestDetails = await lastValueFrom(this.posApi.scanMember(customer.PhoneNumber));
       let newPoints = Number(latestDetails?.Point ?? oldPoints);
 
-      // 4. ONLY if newPoints === oldPoints, call assignPoint then re-fetch getMemberDetails
+      // 4. 只有积分完全没变时，才补调 assignPoint
       if (newPoints === oldPoints) {
         await lastValueFrom(
           this.posApi.assignPoint({
@@ -125,11 +123,11 @@ export class AddSalePage implements OnInit {
             StaffPassword: this.staffPassword,
           })
         );
-        latestDetails = await lastValueFrom(this.posApi.getMemberDetails(customer.PhoneNumber));
+        latestDetails = await lastValueFrom(this.posApi.scanMember(customer.PhoneNumber));
         newPoints = Number(latestDetails?.Point ?? oldPoints + points);
       }
 
-      // 5. Update PosStateService with the latest points and show clear toast
+      // 5. 更新状态并弹提示
       const updatedCustomer: MemberProfile = {
         ...customer,
         ...latestDetails,
@@ -141,19 +139,20 @@ export class AddSalePage implements OnInit {
       this.amountInput = '';
       this.staffPassword = '';
 
-      const toast = await this.toastController.create({
-        message: `${points} points added. New total: ${newPoints}`,
-        duration: 3500,
-        color: 'success',
-        position: 'top',
-      });
-      await toast.present();
-    } catch (err: unknown) {
+      this.isLoading = false;
+      this.cdr.detectChanges();
+
+      await this.alertService.showSuccess(`${points} points added. New total: ${newPoints}`);
+    }
+ 
+    catch (err: unknown) {
       const errorObj = err as { error?: { message?: string }; message?: string };
-      this.errorMessage =
+      const msg =
         errorObj?.error?.message || errorObj?.message || 'Failed to process sale. Please try again.';
+      await this.alertService.showError(msg);
     } finally {
       this.isLoading = false;
+      this.cdr.detectChanges();
     }
   }
 }
