@@ -1,8 +1,255 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model LoyaltySystem.User.Models.HomeViewModel
+@{
+    ViewData["Title"] = "Home";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+@section Hero {
+    <section class="home-hero">
+        <div class="home-hero-bg-image" aria-hidden="true"></div>
+        <div class="container position-relative">
+            <div class="row g-4 align-items-center">
+                <!-- Left: Greeting + My Points Card (W2) -->
+                <div class="col-lg-7">
+                    <h1 class="home-hero-title">Welcome Back, @Model.CustomerName!</h1>
+                    <p class="home-hero-subtitle">
+                        You have <strong>@Model.Points PTS</strong> available
+                        &bull; @Model.CustomerTier Member
+                        &bull; @Model.CustomerPhone
+                    </p>
+
+                    <div class="points-hero-card">
+                        <div class="d-flex justify-content-between align-items-baseline flex-wrap gap-2">
+                            <h2 class="points-big-number mb-0">@Model.Points Points</h2>
+                            <span class="points-percent-label">@Model.ProgressPercent%</span>
+                        </div>
+                        <p class="points-progress-text mt-1 mb-2">@Model.ProgressMessage</p>
+
+                        <div class="points-progress-track mb-3" role="progressbar"
+                             aria-valuenow="@Model.ProgressPercent" aria-valuemin="0" aria-valuemax="100">
+                            <div class="points-progress-fill" style="width: @Model.ProgressPercent%;"></div>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <span class="perk-chip">&#9733; 1 pt per RM1 spent</span>
+                            <span class="perk-chip">&#9733; Show QR at counter to earn</span>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2">
+                            <a id="refreshPointsBtn"
+                               asp-controller="Home"
+                               asp-action="Index"
+                               asp-route-refreshed="true"
+                               class="btn hero-primary-btn">
+                                <span id="refreshSpinner" class="btn-spinner is-hidden" aria-hidden="true"></span>
+                                <span id="refreshBtnText">Refresh Points</span>
+                            </a>
+                            <a asp-controller="Rewards" asp-action="Index" class="btn hero-secondary-btn">
+                                View Rewards
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Member QR Code Card -->
+                <div class="col-lg-5">
+                    <div class="qr-hero-card text-center">
+                        <div class="d-flex align-items-center justify-content-center gap-2 mb-3">
+                            <img src="~/images/logo-icon.png" alt="Logo" class="qr-card-logo" />
+                            <span class="qr-card-title">YOUR MEMBER QR CODE</span>
+                        </div>
+
+                        <div class="qr-box-frame mx-auto mb-3" role="button" data-bs-toggle="modal" data-bs-target="#qrModal" title="Click to enlarge QR code">
+                            <div id="memberQrCode" class="qr-canvas-holder"></div>
+                        </div>
+
+                        <p class="qr-caption mb-2">
+                            Show this QR code to the cashier to earn points &amp; redeem rewards
+                        </p>
+                        <span class="qr-phone-pill">
+                            Phone: <strong>@Model.CustomerPhone</strong> &bull; Scan to Earn
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+}
+
+<!-- 1. EXPLORE MENU (Browse-Only from GET /api/MemberMenu/GetMenuStatusActive) -->
+<section id="menu-section" class="home-section mb-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+        <div>
+            <h3 class="section-heading mb-0">Explore Menu</h3>
+            <p class="section-subheading mb-0">Order at the restaurant counter to earn 1 point per RM1 spent</p>
+        </div>
+
+        @if (Model.MenuCategories.Count > 1)
+        {
+            <div class="d-flex flex-wrap gap-2" id="menuCategoryFilters">
+                @foreach (string cat in Model.MenuCategories)
+                {
+                    bool isAll = cat == "All";
+                    <button type="button"
+                            class="category-pill @(isAll ? "active" : "")"
+                            data-category="@cat">
+                        @cat
+                    </button>
+                }
+            </div>
+        }
+    </div>
+
+    @if (Model.MenuItems.Count == 0)
+    {
+        <div class="empty-state-card">
+            No menu items available right now.
+        </div>
+    }
+    else
+    {
+        <div class="row g-3" id="menuGrid">
+            @foreach (var item in Model.MenuItems)
+            {
+                string itemName = item.ItemName ?? "Menu Item";
+                double price = item.Price ?? 0;
+                int earnPts = (int)Math.Floor(price);
+                string category = item.Category?.Trim() ?? "Other";
+                string desc = item.ItemDescription ?? "Freshly prepared at our restaurant.";
+                string? imgSrc = Model.GetImageSrc(item.ImageByte, item.Image);
+
+                <div class="col-12 col-sm-6 col-lg-3 menu-card-col" data-category="@category">
+                    <div class="menu-item-card h-100 d-flex flex-column">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div class="menu-thumb">
+                                @if (!string.IsNullOrEmpty(imgSrc))
+                                {
+                                    <img src="@imgSrc" alt="@itemName" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                                    <div class="thumb-fallback" style="display: none;">&#127869;</div>
+                                }
+                                else
+                                {
+                                    <div class="thumb-fallback">&#127869;</div>
+                                }
+                            </div>
+                            <div class="min-w-0 flex-grow-1">
+                                <h4 class="menu-item-title text-truncate" title="@itemName">@itemName</h4>
+                                <div class="d-flex align-items-center flex-wrap gap-2 mt-1">
+                                    <span class="menu-price">RM @price.ToString("0.00")</span>
+                                    @if (earnPts > 0)
+                                    {
+                                        <span class="earn-pts-badge">+@earnPts PTS</span>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="button"
+                                class="btn card-action-btn mt-auto"
+                                data-bs-toggle="modal"
+                                data-bs-target="#detailModal"
+                                data-title="@itemName"
+                                data-badge="RM @price.ToString("0.00") • Earn +@earnPts PTS"
+                                data-description="@desc"
+                                data-note="Order at the counter and show your Member QR code to earn +@earnPts points.">
+                            View Details
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</section>
+
+<!-- Shared Detail Modal (for Menu Items) -->
+<div class="modal fade" id="detailModal" tabindex="-1" aria-labelledby="detailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold" id="detailModalLabel">Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body pt-2">
+                <span id="detailModalBadge" class="badge rounded-pill mb-3 detail-modal-badge"></span>
+                <p id="detailModalDesc" class="mb-3"></p>
+                <div id="detailModalNote" class="p-3 rounded-3 detail-modal-note small"></div>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn card-action-btn px-4" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
 </div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var customerPhone = "@Model.CustomerPhone";
+
+            // 1. Generate Member QR code in the hero card
+            var heroQrBox = document.getElementById("memberQrCode");
+            if (heroQrBox && customerPhone) {
+                if (typeof QRCode !== "undefined") {
+                    heroQrBox.innerHTML = "";
+                    new QRCode(heroQrBox, {
+                        text: customerPhone,
+                        width: 148,
+                        height: 148,
+                        colorDark: "#1F1D1B",
+                        colorLight: "#FFFFFF",
+                        correctLevel: QRCode.CorrectLevel.M
+                    });
+                } else {
+                    heroQrBox.innerHTML = "<div class='p-3 small text-muted'>Phone: <strong>" + customerPhone + "</strong></div>";
+                }
+            }
+
+            // 2. Show loading spinner and prevent double clicks on Refresh Points
+            var refreshBtn = document.getElementById("refreshPointsBtn");
+            var refreshSpinner = document.getElementById("refreshSpinner");
+            var refreshText = document.getElementById("refreshBtnText");
+            if (refreshBtn) {
+                refreshBtn.addEventListener("click", function () {
+                    refreshBtn.classList.add("disabled");
+                    refreshBtn.setAttribute("aria-disabled", "true");
+                    if (refreshSpinner) refreshSpinner.classList.remove("is-hidden");
+                    if (refreshText) refreshText.textContent = "Refreshing...";
+                });
+            }
+
+            // 3. Simple category filter for Explore Menu
+            var filterButtons = document.querySelectorAll("#menuCategoryFilters .category-pill");
+            var menuCards = document.querySelectorAll("#menuGrid .menu-card-col");
+            filterButtons.forEach(function (btn) {
+                btn.addEventListener("click", function () {
+                    var selected = btn.getAttribute("data-category");
+
+                    filterButtons.forEach(function (b) { b.classList.remove("active"); });
+                    btn.classList.add("active");
+
+                    menuCards.forEach(function (card) {
+                        var cardCat = card.getAttribute("data-category");
+                        if (selected === "All" || cardCat === selected) {
+                            card.style.display = "";
+                        } else {
+                            card.style.display = "none";
+                        }
+                    });
+                });
+            });
+
+            // 4. Populate the shared Detail Modal when clicking a menu item, reward, or voucher
+            var detailModal = document.getElementById("detailModal");
+            if (detailModal) {
+                detailModal.addEventListener("show.bs.modal", function (event) {
+                    var trigger = event.relatedTarget;
+                    if (!trigger) return;
+
+                    document.getElementById("detailModalLabel").textContent = trigger.getAttribute("data-title") || "Details";
+                    document.getElementById("detailModalBadge").textContent = trigger.getAttribute("data-badge") || "";
+                    document.getElementById("detailModalDesc").textContent = trigger.getAttribute("data-description") || "";
+                    document.getElementById("detailModalNote").textContent = trigger.getAttribute("data-note") || "";
+                });
+            }
+        })();
+    </script>
+}

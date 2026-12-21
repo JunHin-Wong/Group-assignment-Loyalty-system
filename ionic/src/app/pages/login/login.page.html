@@ -1,0 +1,114 @@
+<ion-content [fullscreen]="true" [scrollY]="false" class="login-content">
+  <div class="login-shell">
+    <!-- Decorative background blobs -->
+    <div class="bg-blob bg-blob--right" aria-hidden="true"></div>
+    <div class="bg-blob bg-blob--bottom" aria-hidden="true"></div>
+
+    <!-- Brand Hero Header -->
+    <header class="hero-header">
+      <div class="hero-circle hero-circle--top" aria-hidden="true"></div>
+      <div class="hero-circle hero-circle--bottom" aria-hidden="true"></div>
+
+      <div class="logo-card">
+        <img
+          src="assets/logo.png"
+          alt="Restaurant Loyalty — Dine, Earn, Enjoy"
+          class="logo-image"
+        />
+      </div>
+    </header>
+
+    <!-- Main Form Container -->
+    <main class="form-section">
+      <div class="heading-group">
+        <h1 class="welcome-title">Welcome back</h1>
+        <p class="welcome-subtitle">
+          Sign in with your email or phone to check points and rewards.
+        </p>
+      </div>
+
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate class="login-form">
+        <!-- Email or Phone Number Input -->
+        <div class="field-group">
+          <div
+            class="pill-input"
+            [class.pill-input--error]="identifierControl.invalid && identifierControl.touched"
+          >
+            <ion-icon [name]="identifierIcon" class="field-icon" aria-hidden="true"></ion-icon>
+            <input
+              type="text"
+              formControlName="identifier"
+              placeholder="Email or phone number"
+              autocomplete="username"
+              inputmode="email"
+              aria-label="Email or phone number"
+              [attr.aria-invalid]="identifierControl.invalid && identifierControl.touched"
+            />
+          </div>
+
+          @if (identifierControl.touched && identifierControl.errors?.['required']) {
+            <p class="field-error">Please enter your email or phone number.</p>
+          }
+          @if (identifierControl.touched && identifierControl.errors?.['invalidIdentifier']) {
+            <p class="field-error">Enter a valid email address or phone number.</p>
+          }
+        </div>
+
+        <!-- Password Input -->
+        <div class="field-group">
+          <div
+            class="pill-input"
+            [class.pill-input--error]="passwordControl.invalid && passwordControl.touched"
+          >
+            <ion-icon name="lock-closed-outline" class="field-icon" aria-hidden="true"></ion-icon>
+            <input
+              [type]="showPassword ? 'text' : 'password'"
+              formControlName="password"
+              placeholder="Password"
+              autocomplete="current-password"
+              aria-label="Password"
+              [attr.aria-invalid]="passwordControl.invalid && passwordControl.touched"
+            />
+            <button
+              type="button"
+              class="eye-toggle"
+              (click)="togglePasswordVisibility()"
+              [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'"
+            >
+              <ion-icon
+                [name]="showPassword ? 'eye-off-outline' : 'eye-outline'"
+                aria-hidden="true"
+              ></ion-icon>
+            </button>
+          </div>
+
+          @if (passwordControl.touched && passwordControl.errors?.['required']) {
+            <p class="field-error">Please enter your password.</p>
+          }
+        </div>
+
+        <!-- API Error Banner -->
+        @if (errorMessage) {
+          <div class="error-banner" role="alert">
+            <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+            <span>{{ errorMessage }}</span>
+          </div>
+        }
+
+        <!-- Primary Submit Button -->
+        <button type="submit" class="submit-btn" [disabled]="isSubmitting">
+          @if (isSubmitting) {
+            <ion-spinner name="crescent" class="btn-spinner"></ion-spinner>
+          }
+          <span>{{ isSubmitting ? 'Signing in...' : 'Log in' }}</span>
+        </button>
+      </form>
+    </main>
+
+    <!-- Footer Register Link -->
+    <footer class="login-footer">
+      <span>New here?</span>
+      <button type="button" class="register-link" (click)="onRegisterClick()">Register</button>
+    </footer>
+  </div>
+</ion-content>

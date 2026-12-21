@@ -13,24 +13,22 @@ This repository contains **four front-end applications** for a restaurant loyalt
 
 ## Repository Structure & Tech Stack
 
-Use a single repository with four top-level app folders:
+Use a single repository with the following app folders:
 
 | Folder | App | Target User | Required Technology |
 | :--- | :--- | :--- | :--- |
-| `ionic/` | Mobile App (`mobile`) | Customer | **Ionic Angular** (spec notes `NgModule`) |
-| `mvc/User/` | User Web (`user-web`) | Customer | ASP.NET Core MVC (.NET 10.0) |
-| `mvc/Admin/` | Admin Portal (`admin`) | Admin | ASP.NET Core MVC (.NET 10.0) |
-| `pos/` | Cashier POS (`pos`) | Cashier | Ionic Angular + Capacitor |
+| `ionic/` | Mobile App | Customer | **Ionic Angular (`NgModule`)** — required |
+| `mvc/User/` | User Web | Customer | **ASP.NET Core MVC (.NET 10.0)** |
+| `mvc/Admin/` | Admin Portal | Admin | **ASP.NET Core MVC (.NET 10.0)** |
+| `pos/` | Cashier POS | Cashier | Angular or Ionic |
 
 ---
 
 ## Team Roles & Ownership
 
-> Update with actual member names and group number (`G#`) on Day 1.
-
-- **Group Number**: `G?` *(replace with assigned group number)*
+- **Group Number**: `G2` *(prefix all created test records with `G2`, e.g. `G2 Aina`)*
 - **Leader**: Builds `mvc/Admin/` (`A1–A4`). Creates repo, invites members, reviews/merges PRs, leads full testing and demo. *(A developer must review the leader's PRs.)*
-- **Developer 1**: Builds `ionic/` (`M1–M6`) and `mvc/User/` (`W1–W4`). Reuses API service patterns across apps; captures screenshots for `README.md`.
+- **Developer 1**: Builds `ionic/` (`M1–M6`) and `mvc/User/` (`W1–W4`). Shares consistent API contracts/flows across both apps; captures screenshots for `README.md`.
 - **Developer 2**: Builds `pos/` (`P1–P7`). Writes and shares the Angular JWT HTTP interceptor; records the 3–5 minute demo video.
 
 *(For a team of 2, divide the four apps and responsibilities between both members and document the split in `README.md`.)*
@@ -40,15 +38,15 @@ Use a single repository with four top-level app folders:
 ## Functional Requirements
 
 ### Mobile App — Customer (`ionic/`)
-- **M1 — Register**: Collect name, email, phone number, birthday, and password. Validate and show errors if any field is empty or invalid.
-- **M2 — Log in & Log out**: Email and password authentication.
+- **M1 — Register**: Collect name, email, phone number, birthday, and password. Validate and show errors if any field is empty or invalid. **No OTP required.**
+- **M2 — Log in & Log out**: Authenticate using **email or phone number + password** (no OTP required).
 - **M3 — See points**: Display latest points balance prominently on the home page; support pull-to-refresh.
 - **M4 — Show QR code**: Generate a QR code containing the customer's phone number for the cashier to scan.
 - **M5 — See history**: List transaction date, description, and points, newest first.
 - **M6 — See vouchers**: List customer's vouchers with name and expiry date; tap a voucher to view details.
 
 ### User Web — Customer (`mvc/User/`)
-- **W1 — Log in & Log out**: Same customer account as the mobile app.
+- **W1 — Log in & Log out**: Same customer account as the mobile app (**email or phone number + password**, no OTP required).
 - **W2 — See points & history**: Display the same points total and transaction history as the mobile app.
 - **W3 — See rewards**: Show each reward's name, picture, and points needed.
 - **W4* — Edit profile (bonus)**: Update name, email, and birthday.
@@ -74,7 +72,7 @@ Keep the POS minimal: merchant login + find customer + add sale/points + voucher
 ## UI/UX Guidelines & Wireframe Structure
 
 ### Global Design Rules (All 4 Apps)
-1. Use a consistent primary color, font, and button style across all four apps.
+1. Use a consistent primary color, font, and button style across all four apps, main color using #D95D39.
 2. Give every screen **one clearly visible primary action button**.
 3. Make all buttons and inputs at least **44 px** tall for touch usability.
 4. Show a **loading spinner** while fetching/submitting and **disable submit buttons** to prevent double submissions.
@@ -85,10 +83,11 @@ Keep the POS minimal: merchant login + find customer + add sale/points + voucher
 ### Screen Layouts (Keep All Wireframe Elements)
 - **Mobile (`ionic/`)**:
   - Bottom tabs: `Home`, `Vouchers`, `History`, `Profile`.
-  - Login: App icon/name, Email, Password, primary `Log in` button, `New here? Register` link.
+  - Login: App icon/name, Email or Phone Number, Password, primary `Log in` button, `New here? Register` link (no OTP).
   - Home: Greeting (`Hi, <Name>`), `My points` card, QR code (`Show this to the cashier`).
   - History & Vouchers: Card list (icon, title/description, timestamp/expiry, points/detail tap).
 - **User Web (`mvc/User/`)**:
+  - Login: Email or Phone Number, Password, primary `Log in` button (no OTP).
   - Top nav: App name, `Home`, `Profile`, `Log out`.
   - Home combines `My points` card (left), transaction history table (`Date`, `Transaction`, `Points`) (right), and `Rewards` card grid (below).
 - **Admin Portal (`mvc/Admin/`)**:
@@ -107,13 +106,15 @@ Keep the POS minimal: merchant login + find customer + add sale/points + voucher
 ## Backend API & Authentication
 
 - **Base URL**: `https://xcodeappapi.xcode.com.my`
-- **Swagger**: Test every endpoint in Swagger before writing client code.
+- **Swagger**: `https://xcodeappapi.xcode.com.my/swagger/v1/swagger.json` — test every endpoint in Swagger before writing client code.
 
 ### App-Level JWT Authentication
-1. Request a token via `POST /api/JWTToken/Post` passing `UserName` and `Password` as **query parameters** (credentials provided by lecturer).
-2. Attach `Authorization: Bearer <TOKEN>` to every API request using **one shared Angular HTTP interceptor** (do not manually attach headers in pages/components).
+1. Request a token via `POST /api/JWTToken/Post` passing `UserName` and `Password` as **query parameters** (stored in gitignored local config files — never hardcoded in git).
+2. Attach `Authorization: Bearer <TOKEN>` to every API request centrally:
+   - **Ionic / Angular (`ionic/`, `pos/`)**: Use one shared Angular `HttpInterceptor`.
+   - **ASP.NET Core MVC (`mvc/User/`, `mvc/Admin/`)**: Use one shared `DelegatingHandler` registered on a typed `HttpClient` with in-memory token caching.
 3. If the API returns `401 Unauthorized`, fetch a fresh token and **retry the request once**.
-4. Note: This JWT authorizes the **application** to call the API. Customer login and Merchant login are separate endpoints below.
+4. Note: This JWT authorizes the **application** to call the API. Customer login and Merchant login are separate endpoints below. **No OTP endpoints are used.**
 
 ### Endpoints Reference
 
@@ -121,12 +122,12 @@ Keep the POS minimal: merchant login + find customer + add sale/points + voucher
 | :--- | :--- | :--- |
 | Auth | Get app JWT token | `POST /api/JWTToken/Post?UserName=...&Password=...` |
 | M1 | Register customer | `POST /api/MemberLogin/RegisterMember` |
-| M2, W1 | Customer login | `POST /api/MemberLogin/CheckEmailPassword` |
+| M2, W1 | Customer login (Email or Phone + Password, no OTP) | `POST /api/MemberLogin/CheckEmailPassword` *(for phone login, resolve email via `GetMemberDetails` / `FindMemberByPhone` first)* |
 | M3, W2 | Profile & points | `POST /api/MemberDetails/GetMemberDetails` |
 | M5, W2 | Transaction history | `POST /api/History/GetAllRecordByPhoneNumber` |
-| M6, P6 | Customer's vouchers | `POST /api/MemberVoucher/GetVoucherByPhone` |
+| M6, P6 | Customer's vouchers | `POST /api/MemberVoucher/GetVoucherByPhone` *(details: `POST /api/MemberVoucher/GetVoucherById`)* |
 | W3 | Rewards list | `GET /api/MemberReward/GetRewards` |
-| W4* | Edit profile | `POST /api/MemberAccount/MemberEditProfile` |
+| W4* | Edit profile (`UserName`, `Email`, `Birthday`, `PhoneNumber`) | `POST /api/MemberAccount/MemberEditProfile` |
 | P1 | Merchant login | `POST /api/MerchantLogin/MerchantPosMachineLoginGetProfile` |
 | P2 | Customer details (QR scan) | `POST /api/MerchantScanMemberInfo/ScanGetMemberDetails` |
 | P3 | Find customer by phone | `POST /api/ManageMember/FindMemberByPhone` |
@@ -168,7 +169,7 @@ Keep the POS minimal: merchant login + find customer + add sale/points + voucher
 - **No Secrets in Git**: Never commit API usernames, passwords, staff credentials, merchant credentials, or JWT tokens. Store secrets in a gitignored config file and commit an example config file (e.g., `environment.example.ts`) with empty placeholder values.
 - **Branching & PRs**: Each member develops on their own branch and merges into `main` via a **peer-reviewed Pull Request**. Never push unfinished work directly to `main`.
 - **Fake Data Only**: Use fabricated names, emails, and phone numbers — never enter real personal information.
-- **Shared API Etiquette**: The backend is shared by the entire class. Prefix all created test records with your group number (e.g., `G1 Aina`). **Only edit or delete records created by your own group.**
+- **Shared API Etiquette**: The backend is shared by the entire class. Prefix all created test records with your group number (`G2`, e.g., `G2 Aina`). **Only edit or delete records created by your own group.**
 - **Code Ownership**: Every member must understand and be able to explain their own code.
 
 ---

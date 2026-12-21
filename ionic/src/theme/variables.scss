@@ -1,2 +1,25 @@
-// For information on how to create your own theme, please refer to:
-// https://ionicframework.com/docs/theming/
+// Restaurant Loyalty System — Shared Ionic Theme Variables
+// Brand Primary: #D95D39
+
+:root {
+  --ion-color-primary: #d95d39;
+  --ion-color-primary-rgb: 217, 93, 57;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #bf5232;
+  --ion-color-primary-tint: #dd6d4d;
+
+  --ion-background-color: #fdf7f3;
+  --ion-background-color-rgb: 253, 247, 243;
+  --ion-text-color: #1f1d1b;
+  --ion-text-color-rgb: 31, 29, 27;
+
+  --ion-font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  --app-surface: #ffffff;
+  --app-surface-muted: #f8efe9;
+  --app-border: #eadfd7;
+  --app-text-muted: #6e625b;
+  --app-error: #c93b2b;
+  --app-success: #2a854e;
+}

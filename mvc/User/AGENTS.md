@@ -16,7 +16,7 @@ This folder contains the **Customer User Web** (`LoyaltySystem.User`) for the Re
 
 ## Functional Requirements (`W1–W4*`)
 
-- **W1 — Log in & Log out**: Customer signs in with email and password using the same account registered in the mobile app; support clean logout clearing the customer session.
+- **W1 — Log in & Log out**: Customer signs in with **email or phone number + password** (no OTP) using the same account registered in the mobile app; support clean logout clearing the customer session.
 - **W2 — See points & history**: Display the customer's current points balance and transaction history matching the mobile app (newest first).
 - **W3 — See rewards**: Display available rewards showing each reward's name, picture/icon, and points needed.
 - **W4* — Edit profile (bonus)**: Allow the customer to update their name, email, and birthday with validation and confirmation feedback.
@@ -26,7 +26,7 @@ This folder contains the **Customer User Web** (`LoyaltySystem.User`) for the Re
 ## Screen Layouts & UI/UX Rules
 
 ### Required Layout & Wireframe Elements
-- **Login Screen**: Clean customer login form (Email, Password, primary `Log in` button, clear error feedback).
+- **Login Screen**: Clean customer login form (Email or Phone Number, Password, primary `Log in` button, clear error feedback; no OTP).
 - **Top Navigation Bar** (after login): App name/logo on the left; `Home`, `Profile`, and `Log out` links on the right.
 - **Home Page** (combines points, history, and rewards on one page):
   - **Top-Left**: `My points` summary card showing prominent points balance and customer name.
@@ -52,25 +52,25 @@ This folder contains the **Customer User Web** (`LoyaltySystem.User`) for the Re
   1. Request a token via `POST /api/JWTToken/Post?UserName=...&Password=...` (query parameters).
   2. Attach `Authorization: Bearer <TOKEN>` centrally using an ASP.NET Core **`DelegatingHandler`** registered on a typed `HttpClient` (do not manually add `Authorization` headers in controllers).
   3. Cache the token in memory (`IMemoryCache` / singleton token service). If the API returns `401 Unauthorized`, fetch a fresh token and **retry the request once**.
-  4. Note: App JWT authorizes this MVC app to call the API; customer sign-in is handled separately via `CheckEmailPassword` and stored in MVC Session/Cookie.
+  4. Note: App JWT (`Authorization: Bearer <TOKEN>`) authorizes this MVC app to call the API; customer sign-in is handled separately via `CheckEmailPassword` and stored in MVC Session/Cookie. **No OTP endpoints are used.**
 
 ### Endpoints Used by This App
 
 | Req | Feature | Method & Endpoint |
 | :--- | :--- | :--- |
 | Auth | Get app JWT token | `POST /api/JWTToken/Post?UserName=...&Password=...` |
-| W1 | Customer login | `POST /api/MemberLogin/CheckEmailPassword` |
+| W1 | Customer login (Email or Phone + Password) | `POST /api/MemberLogin/CheckEmailPassword` *(resolve email via `GetMemberDetails` / `FindMemberByPhone` when phone is entered)* |
 | W2 | Profile & points | `POST /api/MemberDetails/GetMemberDetails` |
 | W2 | Transaction history | `POST /api/History/GetAllRecordByPhoneNumber` |
 | W3 | Rewards list | `GET /api/MemberReward/GetRewards` |
-| W4* | Edit profile | `POST /api/MemberAccount/MemberEditProfile` |
+| W4* | Edit profile (`UserName`, `Email`, `Birthday`, `PhoneNumber`) | `POST /api/MemberAccount/MemberEditProfile` |
 
 ---
 
 ## Secrets, Git & Shared-API Rules
 
 - **No Secrets in Git**: Never put real API `UserName`/`Password` in `appsettings.json` or `appsettings.Development.json`. Store credentials in gitignored `appsettings.Local.json` or `dotnet user-secrets`, and keep empty placeholder keys in `appsettings.json` (or `appsettings.Example.json`).
-- **Shared API Etiquette**: Use fake customer data only. Prefix test accounts with your group number (e.g., `G1 Aina`). Only modify records created by your own group.
+- **Shared API Etiquette**: Use fake customer data only. Prefix test accounts with your group number (`G2`, e.g., `G2 Aina`). Only modify records created by your own group.
 - **Branching**: Develop on a branch and merge into `main` via a peer-reviewed Pull Request.
 
 ---

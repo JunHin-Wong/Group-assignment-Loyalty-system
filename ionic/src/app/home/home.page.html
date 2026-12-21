@@ -1,21 +1,310 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-title> Blank </ion-title>
-  </ion-toolbar>
-</ion-header>
+<ion-content [fullscreen]="true" [scrollY]="false" class="home-content">
+  <!-- M3: Pull-to-refresh to sync latest points from POS -->
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content
+      pullingText="Pull to refresh points"
+      refreshingSpinner="crescent"
+      refreshingText="Updating..."
+    ></ion-refresher-content>
+  </ion-refresher>
 
-<ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">Blank</ion-title>
-    </ion-toolbar>
-  </ion-header>
+  @if (user; as currentUser) {
+    <div class="home-shell">
+      <!-- Top Warm Terracotta Curved Header -->
+      <header class="hero-header">
+        <div class="hero-circle hero-circle--right" aria-hidden="true"></div>
+        <div class="hero-circle hero-circle--left" aria-hidden="true"></div>
 
-  <div id="container">
-    <strong>Ready to create an app?</strong>
-    <p>
-      Start with Ionic
-      <a target="_blank" rel="noopener noreferrer" href="https://ionicframework.com/docs/components">UI Components</a>
-    </p>
-  </div>
+        <!-- Brand Pill Row -->
+        <div class="top-bar">
+          <div class="brand-pill">
+            <img src="assets/logo-icon.png" alt="Restaurant Loyalty logo" class="brand-logo" />
+            <div class="brand-text">
+              <span>RESTAURANT</span>
+              <span>LOYALTY</span>
+            </div>
+          </div>
+
+          <div class="header-actions">
+            <button
+              type="button"
+              class="icon-circle-btn"
+              (click)="onManualRefresh()"
+              [disabled]="isLoadingPoints"
+              aria-label="Refresh points"
+            >
+              @if (isLoadingPoints) {
+                <ion-spinner name="crescent" class="mini-spinner"></ion-spinner>
+              } @else {
+                <ion-icon name="refresh-outline" aria-hidden="true"></ion-icon>
+              }
+            </button>
+
+            <button
+              type="button"
+              class="avatar-btn"
+              (click)="goToProfile()"
+              aria-label="Open profile"
+            >
+              <span>{{ userInitials }}</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Greeting Row -->
+        <div class="greeting-block">
+          <h1 class="greeting-title">Hello, {{ currentUser.name }}! 👋</h1>
+          <p class="greeting-subtitle">
+            {{ currentUser.tier || 'Loyalty Member' }} &bull; {{ currentUser.phoneNumber }}
+          </p>
+        </div>
+      </header>
+
+      <!-- Fixed Loyalty Card (does not scroll) -->
+      <div class="pinned-card-wrap">
+        <!-- M3 & M4: Floating White Loyalty Card with Points + QR Code -->
+        <section class="loyalty-card" aria-label="Your loyalty card">
+          <div class="loyalty-card-header">
+            <span class="loyalty-label">YOUR LOYALTY CARD</span>
+            <span class="points-badge">
+              @if (isLoadingPoints) {
+                <ion-spinner name="dots" class="badge-spinner"></ion-spinner>
+              } @else {
+                {{ currentUser.point }} PTS
+              }
+            </span>
+          </div>
+
+          <!-- Scannable QR Code (encodes customer's phone number) -->
+          <div class="qr-section">
+            <button
+              type="button"
+              class="qr-frame"
+              (click)="openQrModal()"
+              aria-label="Tap to enlarge your QR code"
+            >
+              <span class="qr-corner qr-corner--tl" aria-hidden="true"></span>
+              <span class="qr-corner qr-corner--tr" aria-hidden="true"></span>
+              <span class="qr-corner qr-corner--bl" aria-hidden="true"></span>
+              <span class="qr-corner qr-corner--br" aria-hidden="true"></span>
+
+              @if (qrCodeUrl) {
+                <img
+                  [src]="qrCodeUrl"
+                  alt="Customer loyalty QR code for {{ currentUser.phoneNumber }}"
+                  class="qr-image"
+                />
+              } @else {
+                <div class="qr-fallback">
+                  <ion-icon name="qr-code-outline" aria-hidden="true"></ion-icon>
+                  <span>No phone number</span>
+                </div>
+              }
+            </button>
+
+            <p class="qr-caption">Show this to the cashier to earn &amp; redeem points</p>
+          </div>
+
+          <!-- Progress toward next reward + Show QR button -->
+          <div class="loyalty-card-footer">
+            <div class="goal-info">
+              <div class="progress-track">
+                <div
+                  class="progress-fill"
+                  [style.width.%]="nextRewardGoal.progressPercent"
+                ></div>
+              </div>
+              <p class="goal-text">{{ nextRewardGoal.message }}</p>
+            </div>
+
+            <button type="button" class="scan-now-btn" (click)="openQrModal()">
+              Show QR
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Scrollable Explore Menu Area -->
+      <main class="main-body">
+        <!-- Section: Explore Menu -->
+        <section class="content-section" aria-label="Explore menu">
+          <div class="section-header">
+            <h2 class="section-title">Explore Menu</h2>
+            <span class="section-count">{{ filteredMenu.length }} items</span>
+          </div>
+
+          <!-- Category Filter Pills -->
+          @if (categories.length > 1) {
+            <div class="category-scroll">
+              @for (cat of categories; track cat) {
+                <button
+                  type="button"
+                  class="category-pill"
+                  [class.category-pill--active]="selectedCategory === cat"
+                  (click)="selectCategory(cat)"
+                >
+                  @if (cat === 'All') {
+                    <ion-icon name="sparkles-outline" aria-hidden="true"></ion-icon>
+                  }
+                  <span>{{ cat }}</span>
+                </button>
+              }
+            </div>
+          }
+
+          @if (isLoadingMenu) {
+            <div class="loading-box">
+              <ion-spinner name="crescent" color="primary"></ion-spinner>
+              <span>Loading menu...</span>
+            </div>
+          } @else if (filteredMenu.length === 0) {
+            <div class="empty-card">
+              <ion-icon name="restaurant-outline" aria-hidden="true"></ion-icon>
+              <p>No menu items available.</p>
+            </div>
+          } @else {
+            <div class="menu-grid">
+              @for (item of filteredMenu; track item.Id ?? $index) {
+                <article class="menu-card">
+                  <button
+                    type="button"
+                    class="menu-card-clickable"
+                    (click)="openMenuDetail(item)"
+                  >
+                    <div class="menu-image-wrap">
+                      @if (getMenuImageSrc(item); as imgSrc) {
+                        <img
+                          [src]="imgSrc"
+                          [alt]="item.ItemName || 'Menu item'"
+                          class="menu-image"
+                          (error)="onImageError('menu-' + (item.Id ?? ''))"
+                        />
+                      } @else {
+                        <div class="menu-image-placeholder">
+                          <ion-icon name="fast-food-outline" aria-hidden="true"></ion-icon>
+                        </div>
+                      }
+
+                      @if (item.IsSpicy) {
+                        <span class="spicy-badge">
+                          <ion-icon name="flame-outline" aria-hidden="true"></ion-icon>
+                          Spicy
+                        </span>
+                      }
+                    </div>
+
+                    <div class="menu-info">
+                      <h3 class="menu-name">{{ item.ItemName || 'Menu Item' }}</h3>
+                      <p class="menu-price">RM {{ (item.Price ?? 0) | number: '1.2-2' }}</p>
+
+                      <div class="menu-footer">
+                        <span class="earn-points">+ Earn {{ getEarnPoints(item.Price) }} pts</span>
+                        <span class="view-chip">View</span>
+                      </div>
+                    </div>
+                  </button>
+                </article>
+              }
+            </div>
+          }
+        </section>
+      </main>
+    </div>
+
+    <!-- Modal 1: Enlarged QR Code for Easy Cashier Scanning -->
+    <ion-modal [isOpen]="showQrModal" (didDismiss)="closeQrModal()">
+      <ng-template>
+        <div class="modal-sheet">
+          <div class="modal-header">
+            <h2>My Loyalty QR</h2>
+            <button
+              type="button"
+              class="modal-close-btn"
+              (click)="closeQrModal()"
+              aria-label="Close QR modal"
+            >
+              <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+            </button>
+          </div>
+
+          <div class="qr-modal-body">
+            <span class="points-badge points-badge--large">{{ currentUser.point }} PTS</span>
+
+            <div class="qr-modal-box">
+              @if (qrCodeUrl) {
+                <img
+                  [src]="qrCodeUrl"
+                  alt="Enlarged QR code for {{ currentUser.phoneNumber }}"
+                  class="qr-modal-img"
+                />
+              }
+            </div>
+
+            <p class="qr-modal-name">{{ currentUser.name }}</p>
+            <p class="qr-modal-phone">{{ currentUser.phoneNumber }}</p>
+            <p class="qr-modal-hint">
+              Show this QR code to the cashier at the counter to collect points or claim vouchers.
+            </p>
+
+            <ion-button expand="block" color="primary" class="modal-action-btn" (click)="closeQrModal()">
+              Done
+            </ion-button>
+          </div>
+        </div>
+      </ng-template>
+    </ion-modal>
+
+    <!-- Modal 2: Menu Item Detail -->
+    <ion-modal [isOpen]="selectedMenuItem !== null" (didDismiss)="closeMenuDetail()">
+      <ng-template>
+        @if (selectedMenuItem; as item) {
+          <div class="modal-sheet">
+            <div class="modal-header">
+              <h2>Menu Item</h2>
+              <button
+                type="button"
+                class="modal-close-btn"
+                (click)="closeMenuDetail()"
+                aria-label="Close menu details"
+              >
+                <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+              </button>
+            </div>
+
+            <div class="detail-modal-body">
+              <div class="detail-badge-row">
+                <span class="points-badge">RM {{ (item.Price ?? 0) | number: '1.2-2' }}</span>
+                <span class="status-pill status-pill--ready">
+                  + Earn {{ getEarnPoints(item.Price) }} pts
+                </span>
+              </div>
+
+              <h3 class="detail-title">{{ item.ItemName || 'Menu Item' }}</h3>
+
+              @if (item.Category) {
+                <p class="detail-meta"><strong>Category:</strong> {{ item.Category }}</p>
+              }
+
+              @if (item.ItemDescription) {
+                <p class="detail-desc">{{ item.ItemDescription }}</p>
+              }
+
+              <p class="qr-modal-hint">
+                Order at the counter and show your Loyalty QR code to earn points (RM1 = 1 pt).
+              </p>
+
+              <ion-button
+                expand="block"
+                color="primary"
+                class="modal-action-btn"
+                (click)="closeMenuDetail()"
+              >
+                Close
+              </ion-button>
+            </div>
+          </div>
+        }
+      </ng-template>
+    </ion-modal>
+  }
 </ion-content>
