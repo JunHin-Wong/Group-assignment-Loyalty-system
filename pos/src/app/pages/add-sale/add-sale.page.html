@@ -1,0 +1,108 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/find-customer"></ion-back-button>
+    </ion-buttons>
+    <div class="customer-header">
+      <div class="avatar">{{ customerInitial }}</div>
+      <div class="customer-meta">
+        <div class="customer-name">{{ customer?.Name || 'Customer' }}</div>
+        <div class="customer-points" *ngIf="customer?.Point !== undefined">
+          {{ customer?.Point }} pts
+        </div>
+      </div>
+    </div>
+  </ion-toolbar>
+
+  <ion-toolbar class="nav-toolbar">
+    <div class="nav-tabs">
+      <ion-button
+        fill="solid"
+        color="primary"
+        size="small"
+        class="nav-tab-btn"
+        (click)="navigateTo('add-sale')"
+      >
+        Sale &amp; Points
+      </ion-button>
+      <ion-button
+        fill="outline"
+        color="medium"
+        size="small"
+        class="nav-tab-btn"
+        (click)="navigateTo('vouchers')"
+      >
+        Vouchers
+      </ion-button>
+      <ion-button
+        fill="outline"
+        color="medium"
+        size="small"
+        class="nav-tab-btn"
+        (click)="navigateTo('transactions')"
+      >
+        Transactions
+      </ion-button>
+    </div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="form-container">
+    <div class="field-group">
+      <label class="field-label" for="amount-input">Amount (RM)</label>
+      <ion-input
+        id="amount-input"
+        type="number"
+        inputmode="decimal"
+        min="0.01"
+        step="0.01"
+        placeholder="0.00"
+        fill="outline"
+        class="pos-input"
+        [(ngModel)]="amountInput"
+        [disabled]="isLoading"
+      ></ion-input>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label" for="points-input">Points</label>
+      <ion-input
+        id="points-input"
+        type="number"
+        fill="outline"
+        class="pos-input readonly-input"
+        [value]="calculatedPoints"
+        [readonly]="true"
+      ></ion-input>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label" for="staff-password-input">Staff password</label>
+      <ion-input
+        id="staff-password-input"
+        type="password"
+        placeholder="Enter staff password"
+        fill="outline"
+        class="pos-input"
+        [(ngModel)]="staffPassword"
+        [disabled]="isLoading"
+      ></ion-input>
+    </div>
+
+    <ion-text color="danger" *ngIf="errorMessage" class="error-text">
+      <p>{{ errorMessage }}</p>
+    </ion-text>
+
+    <ion-button
+      expand="block"
+      color="primary"
+      class="confirm-btn"
+      [disabled]="isLoading"
+      (click)="onConfirm()"
+    >
+      <ion-spinner *ngIf="isLoading" name="crescent" class="btn-spinner"></ion-spinner>
+      <span>{{ isLoading ? 'Processing...' : 'Confirm' }}</span>
+    </ion-button>
+  </div>
+</ion-content>
