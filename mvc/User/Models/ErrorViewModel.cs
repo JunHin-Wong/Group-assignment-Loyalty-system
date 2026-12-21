@@ -1,4 +1,4 @@
-namespace LoyaltySystem.Models;
+namespace LoyaltySystem.User.Models;
 
 public class ErrorViewModel
 {

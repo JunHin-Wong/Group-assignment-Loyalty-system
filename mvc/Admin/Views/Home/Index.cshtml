@@ -1,0 +1,289 @@
+﻿@using System.Text.Json
+@model LoyaltySystem.Admin.Models.DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    var serializerOptions = new JsonSerializerOptions
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };
+    var initialDataJson = JsonSerializer.Serialize(Model, serializerOptions);
+}
+
+<div class="admin-page-header">
+    <div>
+        <div class="admin-page-eyebrow">Admin Portal</div>
+        <h1 class="admin-page-title">Dashboard</h1>
+        <p class="admin-page-subtitle">Live overview of member status, vouchers &amp; rewards, and merchant point activity.</p>
+    </div>
+
+    <div class="dashboard-header-actions">
+        <span id="dashboardLastUpdated" class="dashboard-updated-text">
+            Last updated: @Model.LastUpdated.ToString("HH:mm:ss")
+        </span>
+        <button type="button" id="dashboardRefreshBtn" class="btn btn-primary-brand dashboard-refresh-btn">
+            <svg id="dashboardRefreshIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                <polyline points="21 3 21 9 15 9" />
+            </svg>
+            <span id="dashboardRefreshBtnText">Refresh data</span>
+        </button>
+    </div>
+</div>
+
+<!-- Error / Partial Warning Banners -->
+<div id="dashboardErrorBanner" class="alert alert-danger dashboard-alert-card @(Model.HasError ? "" : "d-none")" role="alert">
+    <div>
+        <strong>Unable to load dashboard data.</strong>
+        <span id="dashboardErrorMessage" class="ms-1">@Model.ErrorMessage</span>
+    </div>
+    <button type="button" id="dashboardRetryBtn" class="btn btn-outline-danger" style="min-height: 44px;">Retry</button>
+</div>
+
+<div id="dashboardWarningBanner" class="alert alert-warning dashboard-alert-card @(Model.PartialWarnings.Count > 0 && !Model.HasError ? "" : "d-none")" role="alert">
+    <div>
+        <strong>Partial data loaded:</strong>
+        <span id="dashboardWarningMessage" class="ms-1">@string.Join(" ", Model.PartialWarnings)</span>
+    </div>
+</div>
+
+<!-- Top KPI Summary Strip -->
+<section class="dashboard-kpi-grid" aria-label="Dashboard summary metrics">
+    <div class="admin-card dashboard-kpi-card">
+        <div class="dashboard-kpi-label">Total Members</div>
+        <div class="dashboard-kpi-row">
+            <span id="kpiTotalMembers" class="dashboard-kpi-value">@Model.Members.TotalMembers.ToString("N0")</span>
+            <span id="kpiActiveCountPill" class="dashboard-kpi-pill dashboard-kpi-pill-success">@Model.Members.ActiveCount active</span>
+        </div>
+        <div class="dashboard-kpi-sub">Registered loyalty accounts</div>
+    </div>
+
+    <div class="admin-card dashboard-kpi-card">
+        <div class="dashboard-kpi-label">Active Member Rate</div>
+        <div class="dashboard-kpi-row">
+            <span id="kpiActiveMemberPct" class="dashboard-kpi-value dashboard-kpi-value-success">@Model.Members.ActivePercentage.ToString("0.0")%</span>
+            <span id="kpiDeactiveMemberPill" class="dashboard-kpi-pill dashboard-kpi-pill-warn">@Model.Members.DeactivePercentage.ToString("0.0")% deactive</span>
+        </div>
+        <div id="kpiMemberSub" class="dashboard-kpi-sub">Out of @Model.Members.ValidStatusTotal Active/Deactive</div>
+    </div>
+
+    <div class="admin-card dashboard-kpi-card">
+        <div class="dashboard-kpi-label">Active Vouchers &amp; Rewards</div>
+        <div class="dashboard-kpi-row">
+            <span id="kpiActiveRewardPct" class="dashboard-kpi-value">@Model.VouchersAndRewards.ActivePercentage.ToString("0.0")%</span>
+            <span id="kpiExpiredRewardPill" class="dashboard-kpi-pill dashboard-kpi-pill-warn">@Model.VouchersAndRewards.ExpiredPercentage.ToString("0.0")% expired</span>
+        </div>
+        <div id="kpiRewardSub" class="dashboard-kpi-sub">@Model.VouchersAndRewards.ActiveCount active &bull; @Model.VouchersAndRewards.ExpiredCount expired (@Model.VouchersAndRewards.TotalItems unique)</div>
+    </div>
+
+    <div class="admin-card dashboard-kpi-card">
+        <div class="dashboard-kpi-label">Total Point Records</div>
+        <div class="dashboard-kpi-row">
+            <span id="kpiTotalPointRecords" class="dashboard-kpi-value dashboard-kpi-value-accent">@Model.MerchantPoints.TotalRecords.ToString("N0")</span>
+            <span id="kpiTotalMerchantsPill" class="dashboard-kpi-pill dashboard-kpi-pill-brand">@Model.MerchantPoints.TotalMerchants merchants</span>
+        </div>
+        <div id="kpiTotalPointsSub" class="dashboard-kpi-sub">@Model.MerchantPoints.TotalPointsAssigned.ToString("N0") total points assigned</div>
+    </div>
+</section>
+
+<!-- Row 1: Dashboard 1 & Dashboard 2 -->
+<section class="row g-4 mb-4">
+    <!-- Dashboard 1: Active & Deactive Members (Percentage) -->
+    <div class="col-12 col-xl-6">
+        <article class="admin-card dashboard-chart-card">
+            <div class="dashboard-chart-header">
+                <div>
+                    <span class="dashboard-section-badge">Dashboard 1</span>
+                    <h2 class="dashboard-chart-title">Active &amp; Deactive Members</h2>
+                    <p class="dashboard-chart-subtitle">Percentage distribution by member account status</p>
+                </div>
+
+                <div class="dashboard-toggle-group" role="group" aria-label="Member status calculation mode">
+                    <button type="button" id="memberModeStrictBtn" class="dashboard-toggle-btn is-active">Active vs Deactive</button>
+                    <button type="button" id="memberModeGroupedBtn" class="dashboard-toggle-btn">Group Other</button>
+                </div>
+            </div>
+
+            <div id="memberChartContent" class="@(Model.Members.TotalMembers > 0 ? "" : "d-none")">
+                <div class="dashboard-donut-layout">
+                    <div class="dashboard-donut-wrap">
+                        <canvas id="memberStatusChart" aria-label="Active and Deactive Members percentage chart"></canvas>
+                        <div class="dashboard-donut-center">
+                            <span id="memberCenterPct" class="dashboard-donut-center-value">@Model.Members.ActivePercentage.ToString("0.0")%</span>
+                            <span class="dashboard-donut-center-label">Active</span>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-legend-list">
+                        <div class="dashboard-legend-item">
+                            <div class="dashboard-legend-left">
+                                <span class="dashboard-legend-dot" style="background-color: #2A9D8F;"></span>
+                                <div>
+                                    <div class="dashboard-legend-name">Active</div>
+                                    <div class="dashboard-legend-desc">Active accounts</div>
+                                </div>
+                            </div>
+                            <div class="dashboard-legend-right">
+                                <div id="memberActivePctText" class="dashboard-legend-pct" style="color: #2A9D8F;">@Model.Members.ActivePercentage.ToString("0.0")%</div>
+                                <div id="memberActiveCountText" class="dashboard-legend-count">@Model.Members.ActiveCount members</div>
+                            </div>
+                        </div>
+
+                        <div class="dashboard-legend-item">
+                            <div class="dashboard-legend-left">
+                                <span class="dashboard-legend-dot" style="background-color: #D95D39;"></span>
+                                <div>
+                                    <div class="dashboard-legend-name">Deactive</div>
+                                    <div id="memberDeactiveDesc" class="dashboard-legend-desc">Deactive accounts</div>
+                                </div>
+                            </div>
+                            <div class="dashboard-legend-right">
+                                <div id="memberDeactivePctText" class="dashboard-legend-pct" style="color: #D95D39;">@Model.Members.DeactivePercentage.ToString("0.0")%</div>
+                                <div id="memberDeactiveCountText" class="dashboard-legend-count">@Model.Members.DeactiveCount members</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="memberFootnote" class="dashboard-footnote @(Model.Members.OtherStatusCount > 0 ? "" : "d-none")">
+                    Note: <strong>@Model.Members.OtherStatusCount</strong> record(s) have other/unset status values and are excluded from the strict Active/Deactive ratio above.
+                </div>
+            </div>
+
+            <div id="memberEmptyState" class="admin-empty-state @(Model.Members.TotalMembers == 0 ? "" : "d-none")">
+                <h3 class="h6 fw-bold mb-1">No member records yet</h3>
+                <p class="text-muted small mb-0">Member status percentages will appear here once accounts are registered.</p>
+            </div>
+        </article>
+    </div>
+
+    <!-- Dashboard 2: Active & Expired Vouchers and Rewards (Percentage) -->
+    <div class="col-12 col-xl-6">
+        <article class="admin-card dashboard-chart-card">
+            <div class="dashboard-chart-header">
+                <div>
+                    <span class="dashboard-section-badge">Dashboard 2</span>
+                    <h2 class="dashboard-chart-title">Active &amp; Expired Vouchers &amp; Rewards</h2>
+                    <p class="dashboard-chart-subtitle">Combined percentage (deduplicated) with per-type breakdown</p>
+                </div>
+            </div>
+
+            <div id="rewardChartContent" class="@(Model.VouchersAndRewards.TotalItems > 0 ? "" : "d-none")">
+                <div class="dashboard-donut-layout">
+                    <div class="dashboard-donut-wrap">
+                        <canvas id="voucherRewardChart" aria-label="Active and Expired Vouchers and Rewards percentage chart"></canvas>
+                        <div class="dashboard-donut-center">
+                            <span id="rewardCenterPct" class="dashboard-donut-center-value">@Model.VouchersAndRewards.ActivePercentage.ToString("0.0")%</span>
+                            <span class="dashboard-donut-center-label">Active</span>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-legend-list">
+                        <div class="dashboard-legend-item">
+                            <div class="dashboard-legend-left">
+                                <span class="dashboard-legend-dot" style="background-color: #2A9D8F;"></span>
+                                <div>
+                                    <div class="dashboard-legend-name">Active</div>
+                                    <div class="dashboard-legend-desc">Valid &amp; not expired</div>
+                                </div>
+                            </div>
+                            <div class="dashboard-legend-right">
+                                <div id="rewardActivePctText" class="dashboard-legend-pct" style="color: #2A9D8F;">@Model.VouchersAndRewards.ActivePercentage.ToString("0.0")%</div>
+                                <div id="rewardActiveCountText" class="dashboard-legend-count">@Model.VouchersAndRewards.ActiveCount items</div>
+                            </div>
+                        </div>
+
+                        <div class="dashboard-legend-item">
+                            <div class="dashboard-legend-left">
+                                <span class="dashboard-legend-dot" style="background-color: #8A7F78;"></span>
+                                <div>
+                                    <div class="dashboard-legend-name">Expired</div>
+                                    <div class="dashboard-legend-desc">Past expiry / Expired</div>
+                                </div>
+                            </div>
+                            <div class="dashboard-legend-right">
+                                <div id="rewardExpiredPctText" class="dashboard-legend-pct" style="color: #6B625D;">@Model.VouchersAndRewards.ExpiredPercentage.ToString("0.0")%</div>
+                                <div id="rewardExpiredCountText" class="dashboard-legend-count">@Model.VouchersAndRewards.ExpiredCount items</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sub-type breakdown (Vouchers vs Rewards) -->
+                <div class="dashboard-sub-grid">
+                    <div class="dashboard-sub-box">
+                        <div class="dashboard-sub-top">
+                            <span id="subVoucherTitle">Vouchers (@Model.VouchersAndRewards.VoucherTotal)</span>
+                            <span id="subVoucherPct" style="color: #2A9D8F;">@Model.VouchersAndRewards.VoucherActivePercentage.ToString("0.0")% Active</span>
+                        </div>
+                        <div class="dashboard-progress-track">
+                            <div id="subVoucherActiveBar" class="dashboard-progress-active" style="width: @Model.VouchersAndRewards.VoucherActivePercentage.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)%"></div>
+                            <div id="subVoucherExpiredBar" class="dashboard-progress-expired" style="width: @Model.VouchersAndRewards.VoucherExpiredPercentage.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)%"></div>
+                        </div>
+                        <div class="dashboard-sub-bottom">
+                            <span id="subVoucherActiveCount">@Model.VouchersAndRewards.VoucherActiveCount Active</span>
+                            <span id="subVoucherExpiredCount">@Model.VouchersAndRewards.VoucherExpiredCount Expired</span>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-sub-box">
+                        <div class="dashboard-sub-top">
+                            <span id="subRewardTitle">Rewards (@Model.VouchersAndRewards.RewardTotal)</span>
+                            <span id="subRewardPct" style="color: #2A9D8F;">@Model.VouchersAndRewards.RewardActivePercentage.ToString("0.0")% Active</span>
+                        </div>
+                        <div class="dashboard-progress-track">
+                            <div id="subRewardActiveBar" class="dashboard-progress-active" style="width: @Model.VouchersAndRewards.RewardActivePercentage.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)%"></div>
+                            <div id="subRewardExpiredBar" class="dashboard-progress-expired" style="width: @Model.VouchersAndRewards.RewardExpiredPercentage.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)%"></div>
+                        </div>
+                        <div class="dashboard-sub-bottom">
+                            <span id="subRewardActiveCount">@Model.VouchersAndRewards.RewardActiveCount Active</span>
+                            <span id="subRewardExpiredCount">@Model.VouchersAndRewards.RewardExpiredCount Expired</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="rewardEmptyState" class="admin-empty-state @(Model.VouchersAndRewards.TotalItems == 0 ? "" : "d-none")">
+                <h3 class="h6 fw-bold mb-1">No vouchers or rewards yet</h3>
+                <p class="text-muted small mb-0">Active and expired percentages will appear once vouchers or rewards are created.</p>
+            </div>
+        </article>
+    </div>
+</section>
+
+<!-- Row 2: Dashboard 3 — Merchant Assign Point Total Records (Column Chart) -->
+<section class="row g-4">
+    <div class="col-12">
+        <article class="admin-card dashboard-chart-card">
+            <div class="dashboard-chart-header">
+                <div>
+                    <span class="dashboard-section-badge">Dashboard 3</span>
+                    <h2 class="dashboard-chart-title">Merchant Assign Point Total Records by Merchant ID</h2>
+                    <p id="merchantChartSubtitle" class="dashboard-chart-subtitle">
+                        Total point assignment records grouped by Merchant ID (hover bars for merchant name &amp; total points)
+                    </p>
+                </div>
+
+                <div class="dashboard-toggle-group" role="group" aria-label="Merchant chart metric">
+                    <button type="button" id="metricRecordsBtn" class="dashboard-toggle-btn is-active-brand">Total Records</button>
+                    <button type="button" id="metricPointsBtn" class="dashboard-toggle-btn">Total Points</button>
+                </div>
+            </div>
+
+            <div id="merchantChartContent" class="dashboard-bar-wrap @(Model.MerchantPoints.TotalRecords > 0 ? "" : "d-none")">
+                <canvas id="merchantPointsChart" aria-label="Merchant Assign Point Total Records column chart"></canvas>
+            </div>
+
+            <div id="merchantEmptyState" class="admin-empty-state @(Model.MerchantPoints.TotalRecords == 0 ? "" : "d-none")">
+                <h3 class="h6 fw-bold mb-1">No point assignment records yet</h3>
+                <p class="text-muted small mb-0">Merchant point totals will appear here once cashiers assign points.</p>
+            </div>
+        </article>
+    </div>
+</section>
+
+<script id="dashboard-initial-data" type="application/json">@Html.Raw(initialDataJson)</script>
+
+@section Scripts {
+    <script src="~/lib/chartjs/chart.umd.min.js" asp-append-version="true"></script>
+    <script src="~/js/dashboard.js" asp-append-version="true"></script>
+}
