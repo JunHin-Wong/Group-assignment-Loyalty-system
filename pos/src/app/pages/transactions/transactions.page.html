@@ -1,0 +1,110 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/find-customer"></ion-back-button>
+    </ion-buttons>
+    <div class="customer-header">
+      <div class="avatar">{{ customerInitial }}</div>
+      <div class="customer-meta">
+        <div class="customer-name">{{ customer?.Name || 'Customer' }}</div>
+        <div class="customer-points" *ngIf="customer?.Point !== undefined">
+          {{ customer?.Point }} pts
+        </div>
+      </div>
+    </div>
+  </ion-toolbar>
+
+  <ion-toolbar class="nav-toolbar">
+    <div class="nav-tabs">
+      <ion-button
+        fill="outline"
+        color="medium"
+        size="small"
+        class="nav-tab-btn"
+        (click)="navigateTo('add-sale')"
+      >
+        Sale &amp; Points
+      </ion-button>
+      <ion-button
+        fill="outline"
+        color="medium"
+        size="small"
+        class="nav-tab-btn"
+        (click)="navigateTo('vouchers')"
+      >
+        Vouchers
+      </ion-button>
+      <ion-button
+        fill="solid"
+        color="primary"
+        size="small"
+        class="nav-tab-btn"
+        (click)="navigateTo('transactions')"
+      >
+        Transactions
+      </ion-button>
+    </div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="page-container">
+    <ion-segment
+      [value]="activeSegment"
+      (ionChange)="onSegmentChange($event)"
+      class="records-segment"
+    >
+      <ion-segment-button value="spend" class="segment-btn">
+        <ion-label>Spend Records</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="points" class="segment-btn">
+        <ion-label>Point Records</ion-label>
+      </ion-segment-button>
+    </ion-segment>
+
+    <div class="loading-state" *ngIf="isLoading">
+      <ion-spinner name="crescent"></ion-spinner>
+      <p>Loading records...</p>
+    </div>
+
+    <ion-text color="danger" *ngIf="!isLoading && errorMessage" class="error-text">
+      <p>{{ errorMessage }}</p>
+    </ion-text>
+
+    <ng-container *ngIf="!isLoading && !errorMessage && activeSegment === 'spend'">
+      <div class="empty-state" *ngIf="spendRecords.length === 0">
+        <p>No spend records found</p>
+      </div>
+
+      <ion-list *ngIf="spendRecords.length > 0" class="records-list">
+        <ion-card *ngFor="let record of spendRecords" class="record-card">
+          <ion-card-content class="record-content">
+            <div class="record-main">
+              <div class="record-title">{{ record.referenceOrDescription }}</div>
+              <div class="record-date">{{ record.formattedDate }}</div>
+            </div>
+            <div class="record-value">{{ record.primaryValue }}</div>
+          </ion-card-content>
+        </ion-card>
+      </ion-list>
+    </ng-container>
+
+    <ng-container *ngIf="!isLoading && !errorMessage && activeSegment === 'points'">
+      <div class="empty-state" *ngIf="pointRecords.length === 0">
+        <p>No point records found</p>
+      </div>
+
+      <ion-list *ngIf="pointRecords.length > 0" class="records-list">
+        <ion-card *ngFor="let record of pointRecords" class="record-card">
+          <ion-card-content class="record-content">
+            <div class="record-main">
+              <div class="record-title">{{ record.referenceOrDescription }}</div>
+              <div class="record-date">{{ record.formattedDate }}</div>
+            </div>
+            <div class="record-value points-value">{{ record.primaryValue }}</div>
+          </ion-card-content>
+        </ion-card>
+      </ion-list>
+    </ng-container>
+  </div>
+</ion-content>
