@@ -1,6 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { ToastController } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
   alertCircleOutline,
@@ -14,6 +13,7 @@ import {
 } from 'ionicons/icons';
 import { finalize } from 'rxjs/operators';
 
+import { AlertService } from '../../core/services/alert.service';
 import { AuthService } from '../../core/services/auth.service';
 
 @Component({
@@ -25,7 +25,8 @@ import { AuthService } from '../../core/services/auth.service';
 export class RegisterPage {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly toastController = inject(ToastController);
+  private readonly alertService = inject(AlertService);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   // Simple form fields bound with ngModel
   name = '';
@@ -73,6 +74,7 @@ export class RegisterPage {
     }
 
     this.isSubmitting = true;
+    this.cdr.markForCheck();
 
     this.authService
       .register({
@@ -89,21 +91,25 @@ export class RegisterPage {
       .pipe(
         finalize(() => {
           this.isSubmitting = false;
+          this.cdr.markForCheck();
         }),
       )
       .subscribe({
         next: async () => {
-          const toast = await this.toastController.create({
-            message: 'Account created! Please sign in.',
-            duration: 2500,
-            position: 'top',
-            color: 'success',
-          });
-          await toast.present();
+          this.isSubmitting = false;
+          this.cdr.markForCheck();
+          await this.alertService.showPopup(
+            'Account Created!',
+            'Your account is ready. Please sign in to continue.',
+            'success',
+          );
           await this.router.navigateByUrl('/login', { replaceUrl: true });
         },
-        error: (err: Error) => {
+        error: async (err: Error) => {
+          this.isSubmitting = false;
           this.errorMessage = err.message || 'Registration failed. Please try again.';
+          this.cdr.markForCheck();
+          await this.alertService.showPopup('Registration Failed', this.errorMessage, 'error');
         },
       });
   }

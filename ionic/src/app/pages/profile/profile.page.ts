@@ -1,7 +1,6 @@
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import type { OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { AlertController, ToastController } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
   calendarOutline,
@@ -13,6 +12,7 @@ import {
 } from 'ionicons/icons';
 
 import type { CustomerSession } from '../../core/models/member.model';
+import { AlertService } from '../../core/services/alert.service';
 import { AuthService } from '../../core/services/auth.service';
 import { HomeService } from '../../core/services/home.service';
 
@@ -28,8 +28,7 @@ export class ProfilePage implements OnInit {
   private authService = inject(AuthService);
   private homeService = inject(HomeService);
   private router = inject(Router);
-  private alertController = inject(AlertController);
-  private toastController = inject(ToastController);
+  private alertService = inject(AlertService);
   private cdr = inject(ChangeDetectorRef);
 
   constructor() {
@@ -87,7 +86,7 @@ export class ProfilePage implements OnInit {
         }
         this.cdr.markForCheck();
         refresher?.complete();
-        void this.showToast('Profile refreshed!', 'success');
+        void this.alertService.showToast('Profile refreshed!', 'success');
       },
       error: () => {
         refresher?.complete();
@@ -95,41 +94,22 @@ export class ProfilePage implements OnInit {
     });
   }
 
-  // Ask for confirmation before logging out
+  // Ask for confirmation with SweetAlert2 before logging out
   async confirmLogout(): Promise<void> {
-    const alert = await this.alertController.create({
-      header: 'Log out',
-      message: 'Are you sure you want to log out of your account?',
-      buttons: [
-        {
-          text: 'Cancel',
-          role: 'cancel',
-        },
-        {
-          text: 'Log out',
-          role: 'destructive',
-          handler: () => {
-            void this.onLogout();
-          },
-        },
-      ],
-    });
-    await alert.present();
+    const confirmed = await this.alertService.confirm(
+      'Log out?',
+      'Are you sure you want to log out of your account?',
+      'Yes, log out',
+    );
+
+    if (confirmed) {
+      await this.onLogout();
+    }
   }
 
   async onLogout(): Promise<void> {
     this.authService.logout();
-    await this.showToast('You have been logged out.', 'medium');
+    await this.alertService.showToast('You have been logged out.', 'info');
     await this.router.navigateByUrl('/login', { replaceUrl: true });
-  }
-
-  private async showToast(message: string, color: 'success' | 'medium'): Promise<void> {
-    const toast = await this.toastController.create({
-      message,
-      duration: 2000,
-      position: 'top',
-      color,
-    });
-    await toast.present();
   }
 }

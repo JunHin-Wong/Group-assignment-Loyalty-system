@@ -46,11 +46,11 @@
                     <span class="side-link-icon">&#9635;</span>
                     <span>Loyalty Card &amp; QR</span>
                 </button>
-                <a asp-controller="Home" asp-action="Index" asp-fragment="rewards-section" class="profile-side-link">
+                <a asp-controller="Rewards" asp-action="Index" class="profile-side-link">
                     <span class="side-link-icon">&#127873;</span>
                     <span>Rewards &amp; Vouchers</span>
                 </a>
-                <a asp-controller="Home" asp-action="Index" asp-fragment="history-section" class="profile-side-link">
+                <a asp-controller="History" asp-action="Index" class="profile-side-link">
                     <span class="side-link-icon">&#128196;</span>
                     <span>Transaction History</span>
                 </a>
@@ -73,13 +73,6 @@
                 <div class="profile-info-banner mb-4">
                     <span class="banner-star">&#9733;</span>
                     <span>@Model.InfoBannerText</span>
-                </div>
-            }
-
-            @if (ViewBag.ErrorMessage != null)
-            {
-                <div class="alert alert-danger rounded-3 mb-4" role="alert">
-                    @ViewBag.ErrorMessage
                 </div>
             }
 
@@ -194,7 +187,14 @@
                     if (!file) return;
 
                     if (file.size > 2 * 1024 * 1024) {
-                        alert("Photo must be 2 MB or smaller.");
+                        if (typeof Swal !== "undefined") {
+                            Swal.fire({
+                                icon: "error",
+                                title: "File Too Large",
+                                text: "Photo must be 2 MB or smaller.",
+                                confirmButtonColor: "#D95D39"
+                            });
+                        }
                         fileInput.value = "";
                         return;
                     }

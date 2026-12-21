@@ -1,7 +1,6 @@
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import type { OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { ToastController } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
   cafeOutline,
@@ -27,6 +26,7 @@ import QRCode from 'qrcode';
 
 import { environment } from '../../environments/environment';
 import type { CustomerSession, MenuItem, RewardItem } from '../core/models/member.model';
+import { AlertService } from '../core/services/alert.service';
 import { AuthService } from '../core/services/auth.service';
 import { HomeService } from '../core/services/home.service';
 
@@ -61,7 +61,7 @@ export class HomePage implements OnInit {
   private authService = inject(AuthService);
   private homeService = inject(HomeService);
   private router = inject(Router);
-  private toastController = inject(ToastController);
+  private alertService = inject(AlertService);
   private cdr = inject(ChangeDetectorRef);
 
   // Prevents calling the API twice on first page load
@@ -242,7 +242,7 @@ export class HomePage implements OnInit {
     this.loadMemberPoints(() => {
       const refresher = event.target as HTMLIonRefresherElement | null;
       refresher?.complete();
-      void this.showToast('Points and rewards updated!', 'success');
+      void this.alertService.showToast('Points and menu updated!', 'success');
     });
   }
 
@@ -254,7 +254,7 @@ export class HomePage implements OnInit {
     this.loadRewards();
     this.loadMenu();
     this.loadMemberPoints(() => {
-      void this.showToast('Latest points refreshed.', 'success');
+      void this.alertService.showToast('Latest points refreshed.', 'success');
     });
   }
 
@@ -383,16 +383,5 @@ export class HomePage implements OnInit {
   // Navigate to Profile from Home header avatar
   goToProfile(): void {
     void this.router.navigateByUrl('/tabs/profile');
-  }
-
-  // Helper to show a toast notification
-  private async showToast(message: string, color: 'success' | 'medium' | 'danger'): Promise<void> {
-    const toast = await this.toastController.create({
-      message,
-      duration: 2000,
-      position: 'top',
-      color,
-    });
-    await toast.present();
   }
 }

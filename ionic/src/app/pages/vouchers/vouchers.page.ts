@@ -1,7 +1,6 @@
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import type { OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { ToastController } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
   arrowBackOutline,
@@ -16,6 +15,7 @@ import QRCode from 'qrcode';
 
 import { environment } from '../../../environments/environment';
 import type { CustomerSession, RewardItem, VoucherItem } from '../../core/models/member.model';
+import { AlertService } from '../../core/services/alert.service';
 import { AuthService } from '../../core/services/auth.service';
 import { HomeService } from '../../core/services/home.service';
 
@@ -53,7 +53,7 @@ export class VouchersPage implements OnInit {
   private authService = inject(AuthService);
   private homeService = inject(HomeService);
   private router = inject(Router);
-  private toastController = inject(ToastController);
+  private alertService = inject(AlertService);
   private cdr = inject(ChangeDetectorRef);
   private skipFirstEnter = true;
 
@@ -198,7 +198,7 @@ export class VouchersPage implements OnInit {
     this.loadPageData(() => {
       const refresher = event.target as HTMLIonRefresherElement | null;
       refresher?.complete();
-      void this.showToast('Vouchers and points updated!', 'success');
+      void this.alertService.showToast('Vouchers and points updated!', 'success');
     });
   }
 
@@ -377,15 +377,5 @@ export class VouchersPage implements OnInit {
 
   closeRewardModal(): void {
     this.selectedReward = null;
-  }
-
-  private async showToast(message: string, color: 'success' | 'medium'): Promise<void> {
-    const toast = await this.toastController.create({
-      message,
-      duration: 2000,
-      position: 'top',
-      color,
-    });
-    await toast.present();
   }
 }

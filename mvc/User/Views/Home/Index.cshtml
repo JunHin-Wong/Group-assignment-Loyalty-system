@@ -43,7 +43,7 @@
                                 <span id="refreshSpinner" class="btn-spinner is-hidden" aria-hidden="true"></span>
                                 <span id="refreshBtnText">Refresh Points</span>
                             </a>
-                            <a href="#rewards-section" class="btn hero-secondary-btn">
+                            <a asp-controller="Rewards" asp-action="Index" class="btn hero-secondary-btn">
                                 View Rewards
                             </a>
                         </div>
@@ -73,13 +73,6 @@
             </div>
         </div>
     </section>
-}
-
-@if (!string.IsNullOrEmpty(Model.ErrorMessage))
-{
-    <div class="alert alert-warning rounded-3 mb-4" role="alert">
-        @Model.ErrorMessage
-    </div>
 }
 
 <!-- 1. EXPLORE MENU (Browse-Only from GET /api/MemberMenu/GetMenuStatusActive) -->
@@ -167,201 +160,7 @@
     }
 </section>
 
-<!-- 2. REWARDS (W3) + MY ACTIVE VOUCHERS -->
-<section id="rewards-section" class="home-section mb-5">
-    <div class="row g-4">
-        <!-- Left: W3 Rewards Catalog -->
-        <div class="col-lg-6">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h3 class="section-heading mb-0">Redeem with Points</h3>
-                <span class="section-hint">Redeem at counter</span>
-            </div>
-
-            @if (Model.Rewards.Count == 0)
-            {
-                <div class="empty-state-card">
-                    No rewards available.
-                </div>
-            }
-            else
-            {
-                <div class="row g-3">
-                    @foreach (var reward in Model.Rewards)
-                    {
-                        string rewardName = reward.Name ?? reward.Title ?? "Reward";
-                        int ptsNeeded = reward.Point ?? 0;
-                        bool canRedeem = Model.Points >= ptsNeeded;
-                        string rewardDesc = reward.Description ?? reward.SubTitle ?? "Redeem this reward at the cashier counter.";
-                        string? imgSrc = Model.GetImageSrc(reward.ImageByte, reward.Image);
-
-                        <div class="col-12 col-sm-6">
-                            <div class="reward-compact-card h-100 d-flex align-items-center gap-3">
-                                <div class="reward-thumb">
-                                    @if (!string.IsNullOrEmpty(imgSrc))
-                                    {
-                                        <img src="@imgSrc" alt="@rewardName" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-                                        <div class="thumb-fallback" style="display: none;">&#127873;</div>
-                                    }
-                                    else
-                                    {
-                                        <div class="thumb-fallback">&#127873;</div>
-                                    }
-                                </div>
-
-                                <div class="flex-grow-1 min-w-0">
-                                    <h4 class="reward-title text-truncate" title="@rewardName">@rewardName</h4>
-                                    <span class="reward-pts-pill">@ptsNeeded PTS</span>
-                                </div>
-
-                                <button type="button"
-                                        class="btn @(canRedeem ? "reward-btn-ready" : "reward-btn-locked")"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#detailModal"
-                                        data-title="@rewardName"
-                                        data-badge="@ptsNeeded PTS Required"
-                                        data-description="@rewardDesc"
-                                        data-note="@(canRedeem ? "You have enough points! Show your Member QR code at the counter to redeem." : $"You need {ptsNeeded - Model.Points} more points to unlock this reward.")">
-                                    @(canRedeem ? "Redeem" : "Details")
-                                </button>
-                            </div>
-                        </div>
-                    }
-                </div>
-            }
-        </div>
-
-        <!-- Right: My Active Vouchers -->
-        <div class="col-lg-6" id="vouchers-section">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h3 class="section-heading mb-0">My Active Vouchers (@Model.Vouchers.Count)</h3>
-                <span class="section-hint">Show QR to use</span>
-            </div>
-
-            @if (Model.Vouchers.Count == 0)
-            {
-                <div class="empty-state-card">
-                    No active vouchers yet.
-                </div>
-            }
-            else
-            {
-                <div class="row g-3">
-                    @foreach (var voucher in Model.Vouchers)
-                    {
-                        string vTitle = voucher.Title ?? voucher.Name ?? "Voucher";
-                        string vSub = voucher.SubTitle ?? voucher.ShortTitle ?? voucher.Description ?? "Member Voucher";
-                        string expiry = HomeViewModel.FormatShortDate(voucher.ExpireDate);
-                        string fullDesc = voucher.Description ?? vSub;
-                        string tnc = string.IsNullOrWhiteSpace(voucher.TnC)
-                            ? "Show your Member QR code at the counter to apply this voucher."
-                            : voucher.TnC;
-
-                        <div class="col-12 col-sm-6">
-                            <div class="voucher-ticket-card h-100 d-flex flex-column text-center">
-                                <div class="voucher-title">@vTitle</div>
-                                <div class="voucher-subtitle mb-1">@vSub</div>
-                                <div class="voucher-expiry mb-3">Valid until @expiry</div>
-
-                                <button type="button"
-                                        class="btn card-action-btn mt-auto"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#detailModal"
-                                        data-title="@vTitle"
-                                        data-badge="Valid until @expiry"
-                                        data-description="@fullDesc"
-                                        data-note="@tnc">
-                                    Use at Counter
-                                </button>
-                            </div>
-                        </div>
-                    }
-                </div>
-            }
-        </div>
-    </div>
-</section>
-
-<!-- 3. TRANSACTION HISTORY TABLE (W2 — Required: Date, Transaction, Points, Newest First) -->
-<section id="history-section" class="home-section mb-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <div>
-            <h3 class="section-heading mb-0">Transaction History</h3>
-            <p class="section-subheading mb-0">Newest first &bull; Synced with your mobile app</p>
-        </div>
-        <span class="section-hint">@Model.History.Count record(s)</span>
-    </div>
-
-    <div class="history-table-card">
-        @if (Model.History.Count == 0)
-        {
-            <div class="p-4 text-center text-muted">
-                No transactions yet.
-            </div>
-        }
-        else
-        {
-            <div class="table-responsive">
-                <table class="table align-middle mb-0 loyalty-history-table">
-                    <thead>
-                        <tr>
-                            <th>Date</th>
-                            <th>Transaction</th>
-                            <th class="text-end">Points</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var record in Model.History)
-                        {
-                            string dateText = HomeViewModel.FormatDate(record.DateTime);
-                            string desc = !string.IsNullOrWhiteSpace(record.Description)
-                                ? record.Description
-                                : (!string.IsNullOrWhiteSpace(record.Type) ? record.Type : "Loyalty Transaction");
-                            int pts = record.Point ?? 0;
-                            string ptsText = pts >= 0 ? $"+{pts} PTS" : $"{pts} PTS";
-                            string ptsClass = pts >= 0 ? "pts-positive" : "pts-negative";
-
-                            <tr>
-                                <td class="text-muted small text-nowrap">@dateText</td>
-                                <td>
-                                    <div class="fw-semibold">@desc</div>
-                                    @if (record.Amount.HasValue && record.Amount.Value > 0)
-                                    {
-                                        <div class="text-muted small">Amount: RM @record.Amount.Value.ToString("0.00")</div>
-                                    }
-                                </td>
-                                <td class="text-end text-nowrap">
-                                    <span class="history-pts-pill @ptsClass">@ptsText</span>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        }
-    </div>
-</section>
-
-<!-- Recent Activity Summary Bar (matches bottom strip of design) -->
-@if (Model.History.Count > 0)
-{
-    <div class="recent-activity-strip text-center">
-        <strong>Recent:</strong>
-        @for (int i = 0; i < Math.Min(3, Model.History.Count); i++)
-        {
-            var item = Model.History[i];
-            string label = item.Description ?? item.Type ?? "Transaction";
-            int pts = item.Point ?? 0;
-            string sign = pts >= 0 ? "+" : "";
-            <span>@label (@sign@pts PTS)</span>
-            if (i < Math.Min(3, Model.History.Count) - 1)
-            {
-                <span class="mx-2">&bull;</span>
-            }
-        }
-    </div>
-}
-
-<!-- Shared Detail Modal (for Menu Items, Rewards, and Vouchers) -->
+<!-- Shared Detail Modal (for Menu Items) -->
 <div class="modal fade" id="detailModal" tabindex="-1" aria-labelledby="detailModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content rounded-4 border-0 shadow">

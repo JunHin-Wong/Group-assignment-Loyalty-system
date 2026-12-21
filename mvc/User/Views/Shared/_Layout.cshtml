@@ -42,12 +42,12 @@
                                asp-controller="Home" asp-action="Index" asp-fragment="menu-section">Explore Menu</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link app-nav-link"
-                               asp-controller="Home" asp-action="Index" asp-fragment="rewards-section">Rewards &amp; Vouchers</a>
+                            <a class="nav-link app-nav-link @(activeNav == "Rewards" ? "active" : "")"
+                               asp-controller="Rewards" asp-action="Index">Rewards &amp; Vouchers</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link app-nav-link"
-                               asp-controller="Home" asp-action="Index" asp-fragment="history-section">History</a>
+                            <a class="nav-link app-nav-link @(activeNav == "History" ? "active" : "")"
+                               asp-controller="History" asp-action="Index">Order History</a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link app-nav-link @(activeNav == "Profile" ? "active" : "")"
@@ -78,7 +78,7 @@
                             </a>
                         }
 
-                        <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                        <form id="logoutForm" asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
                             @Html.AntiForgeryToken()
                             <button type="submit" class="btn nav-logout-btn">
                                 Log out
@@ -93,14 +93,6 @@
     @await RenderSectionAsync("Hero", required: false)
 
     <div class="container py-4">
-        @if (TempData["SuccessMessage"] != null)
-        {
-            <div class="alert alert-success alert-dismissible fade show rounded-3 mb-4" role="alert">
-                @TempData["SuccessMessage"]
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        }
-
         <main role="main">
             @RenderBody()
         </main>
@@ -137,7 +129,71 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            // Confirm before logging out using SweetAlert2
+            var logoutForm = document.getElementById("logoutForm");
+            if (logoutForm && typeof Swal !== "undefined") {
+                logoutForm.addEventListener("submit", function (e) {
+                    e.preventDefault();
+                    Swal.fire({
+                        title: "Log out?",
+                        text: "Are you sure you want to log out of your loyalty account?",
+                        icon: "question",
+                        showCancelButton: true,
+                        confirmButtonColor: "#D95D39",
+                        cancelButtonColor: "#6E625B",
+                        confirmButtonText: "Yes, log out",
+                        cancelButtonText: "Cancel"
+                    }).then(function (result) {
+                        if (result.isConfirmed) {
+                            logoutForm.submit();
+                        }
+                    });
+                });
+            }
+
+            // Show SweetAlert2 Toast for Success / Info messages
+            var successMsg = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["SuccessMessage"] as string));
+            var infoMsg = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["InfoMessage"] as string));
+            var warningMsg = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.WarningMessage as string));
+            var errorMsg = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.ErrorMessage as string));
+
+            if (typeof Swal !== "undefined") {
+                var toast = Swal.mixin({
+                    toast: true,
+                    position: "top-end",
+                    showConfirmButton: false,
+                    timer: 3000,
+                    timerProgressBar: true
+                });
+
+                if (successMsg) {
+                    toast.fire({ icon: "success", title: successMsg });
+                } else if (infoMsg) {
+                    toast.fire({ icon: "info", title: infoMsg });
+                }
+
+                if (errorMsg) {
+                    Swal.fire({
+                        icon: "error",
+                        title: "Oops!",
+                        text: errorMsg,
+                        confirmButtonColor: "#D95D39"
+                    });
+                } else if (warningMsg) {
+                    Swal.fire({
+                        icon: "warning",
+                        title: "Notice",
+                        text: warningMsg,
+                        confirmButtonColor: "#D95D39"
+                    });
+                }
+            }
+        })();
+    </script>
     @if (!string.IsNullOrEmpty(customerPhone))
     {
         <script>

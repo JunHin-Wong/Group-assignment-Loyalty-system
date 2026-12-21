@@ -32,20 +32,6 @@
                     Enter your email and password to check your points, view history, and explore rewards.
                 </p>
 
-                @if (TempData["InfoMessage"] != null)
-                {
-                    <div class="login-alert login-alert--info" role="alert">
-                        @TempData["InfoMessage"]
-                    </div>
-                }
-
-                @if (ViewBag.ErrorMessage != null)
-                {
-                    <div class="login-alert login-alert--error" role="alert">
-                        @ViewBag.ErrorMessage
-                    </div>
-                }
-
                 <form asp-controller="Account" asp-action="Login" method="post" id="loginForm" novalidate>
                     @Html.AntiForgeryToken()
 
@@ -148,7 +134,37 @@
         </aside>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
+        // Show SweetAlert2 Toast for logout info and Popup for login errors
+        (function () {
+            var infoMsg = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["InfoMessage"] as string));
+            var errorMsg = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.ErrorMessage as string));
+
+            if (typeof Swal !== "undefined") {
+                if (infoMsg) {
+                    Swal.fire({
+                        toast: true,
+                        position: "top-end",
+                        icon: "info",
+                        title: infoMsg,
+                        showConfirmButton: false,
+                        timer: 3000,
+                        timerProgressBar: true
+                    });
+                }
+
+                if (errorMsg) {
+                    Swal.fire({
+                        icon: "error",
+                        title: "Login Failed",
+                        text: errorMsg,
+                        confirmButtonColor: "#D95D39"
+                    });
+                }
+            }
+        })();
+
         // Show or hide the password text
         function togglePassword() {
             var input = document.getElementById('passwordInput');

@@ -1,8 +1,7 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import type { AbstractControl, FormGroup, ValidationErrors } from '@angular/forms';
 import { Router } from '@angular/router';
-import { ToastController } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
   alertCircleOutline,
@@ -14,6 +13,7 @@ import {
 } from 'ionicons/icons';
 import { finalize } from 'rxjs/operators';
 
+import { AlertService } from '../../core/services/alert.service';
 import { AuthService } from '../../core/services/auth.service';
 
 function emailOrPhoneValidator(control: AbstractControl): ValidationErrors | null {
@@ -42,7 +42,8 @@ export class LoginPage {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly toastController = inject(ToastController);
+  private readonly alertService = inject(AlertService);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   readonly loginForm: FormGroup;
   showPassword = false;
@@ -101,36 +102,33 @@ export class LoginPage {
     const password = String(this.passwordControl.value ?? '');
 
     this.isSubmitting = true;
+    this.cdr.markForCheck();
 
     this.authService
       .login(identifier, password)
       .pipe(
         finalize(() => {
           this.isSubmitting = false;
+          this.cdr.markForCheck();
         }),
       )
       .subscribe({
         next: async (session) => {
-          await this.showToast(`Welcome back, ${session.name}!`, 'success');
+          this.isSubmitting = false;
+          this.cdr.markForCheck();
+          await this.alertService.showToast(`Welcome back, ${session.name}!`, 'success');
           await this.router.navigateByUrl('/tabs/home', { replaceUrl: true });
         },
-        error: (err: Error) => {
+        error: async (err: Error) => {
+          this.isSubmitting = false;
           this.errorMessage = err.message || 'Sign in failed. Please try again.';
+          this.cdr.markForCheck();
+          await this.alertService.showPopup('Sign In Failed', this.errorMessage, 'error');
         },
       });
   }
 
   onRegisterClick(): void {
     void this.router.navigateByUrl('/register');
-  }
-
-  private async showToast(message: string, color: 'success' | 'danger' | 'medium'): Promise<void> {
-    const toast = await this.toastController.create({
-      message,
-      duration: 2500,
-      position: 'top',
-      color,
-    });
-    await toast.present();
   }
 }

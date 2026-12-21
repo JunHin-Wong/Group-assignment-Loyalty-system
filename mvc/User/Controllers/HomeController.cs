@@ -25,19 +25,15 @@ public class HomeController : Controller
             return RedirectToAction("Login", "Account");
         }
 
-        // Fetch latest points, history, rewards, vouchers, and menu in parallel.
+        // Fetch latest points, rewards (for progress bar), and menu in parallel.
         Task<MemberProfile?> memberTask = _apiService.GetMemberDetailsAsync(phone);
-        Task<List<HistoryRecord>> historyTask = _apiService.GetHistoryByPhoneAsync(phone);
         Task<List<RewardItem>> rewardsTask = _apiService.GetRewardsAsync();
-        Task<List<VoucherItem>> vouchersTask = _apiService.GetVouchersByPhoneAsync(phone);
         Task<List<MenuItem>> menuTask = _apiService.GetActiveMenuAsync();
 
-        await Task.WhenAll(memberTask, historyTask, rewardsTask, vouchersTask, menuTask);
+        await Task.WhenAll(memberTask, rewardsTask, menuTask);
 
         MemberProfile? member = memberTask.Result;
-        List<HistoryRecord> history = historyTask.Result;
         List<RewardItem> rewards = rewardsTask.Result;
-        List<VoucherItem> vouchers = vouchersTask.Result;
         List<MenuItem> menuItems = menuTask.Result;
 
         // Start with session values as fallback, then update with live API data.
@@ -67,12 +63,6 @@ public class HomeController : Controller
             errorMessage = "Could not refresh latest points from the server. Showing your last saved balance.";
         }
 
-        // Sort transaction history newest first (W2 requirement).
-        history = history
-            .OrderByDescending(h => DateTime.TryParse(h.DateTime, out DateTime dt) ? dt : DateTime.MinValue)
-            .ThenByDescending(h => h.Id)
-            .ToList();
-
         // Build category filter list for the Explore Menu section.
         List<string> categories = new() { "All" };
         foreach (MenuItem item in menuItems)
@@ -97,9 +87,6 @@ public class HomeController : Controller
             Points = points,
             ProgressPercent = percent,
             ProgressMessage = progressMsg,
-            History = history,
-            Rewards = rewards,
-            Vouchers = vouchers,
             MenuItems = menuItems,
             MenuCategories = categories,
             ApiBaseUrl = _config["LoyaltyApi:BaseUrl"] ?? "https://xcodeappapi.xcode.com.my",
@@ -111,9 +98,14 @@ public class HomeController : Controller
         ViewBag.CustomerPoints = points;
         ViewBag.CustomerPhone = phone;
 
+        if (!string.IsNullOrEmpty(errorMessage))
+        {
+            ViewBag.WarningMessage = errorMessage;
+        }
+
         if (refreshed && errorMessage == null)
         {
-            TempData["SuccessMessage"] = "Points and history refreshed!";
+            TempData["SuccessMessage"] = "Points refreshed!";
         }
 
         return View(model);
