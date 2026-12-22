@@ -69,7 +69,7 @@
 <img width="363" height="791" alt="image" src="https://github.com/user-attachments/assets/9fcb7ce8-b4f2-4d3e-906c-2decc69a62e6" />
 
 #### How to use
--enter username, email, phone number, birthday and password to register.
+- enter username, email, phone number, birthday and password to register.
 
 ### 3. Home Page
 <img width="359" height="793" alt="image" src="https://github.com/user-attachments/assets/d3663a84-fe1a-4f5e-90ab-84fccdf48ba2" />
@@ -114,3 +114,5 @@
 #### How to use
 - press log out button to log out.
 - enter member details to change member details.(website only)
+
+### Next part ;
