@@ -17,6 +17,26 @@
       <span>Scan QR code</span>
     </ion-button>
 
+    <ion-button
+      expand="block"
+      fill="outline"
+      color="primary"
+      class="scan-button"
+      [disabled]="isLoading"
+      (click)="qrFileInput.click()"
+    >
+      <ion-icon name="image-outline" slot="start"></ion-icon>
+      <span>Scan QR from image</span>
+    </ion-button>
+    <input
+      #qrFileInput
+      type="file"
+      accept="image/*"
+      hidden
+      (change)="onQrFileSelected($event)"
+    />
+    <div [id]="qrFileReaderId" style="display: none"></div>
+
     <div *ngIf="isScanning" class="scanner-wrapper">
       <div [id]="qrReaderId" class="qr-reader"></div>
       <ion-button

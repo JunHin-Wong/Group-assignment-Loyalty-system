@@ -1,9 +1,15 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, NgZone } from '@angular/core';
 import { Router } from '@angular/router';
-import { AlertController, ToastController } from '@ionic/angular';
+import { AlertController } from '@ionic/angular';
 import { lastValueFrom } from 'rxjs';
-import { environment } from '../../../environments/environment';
-import { MemberProfile, PosApiService } from '../../core/services/pos-api.service';
+import { timeout } from 'rxjs/operators';
+import { AlertService } from '../../core/services/alert.service';
+import {
+  extractApiErrorMessage,
+  MemberProfile,
+  PosApiService,
+  StaffMember,
+} from '../../core/services/pos-api.service';
 import { PosStateService } from '../../core/services/pos-state.service';
 
 export interface VoucherViewModel {
@@ -24,9 +30,11 @@ export interface VoucherViewModel {
   styleUrls: ['./vouchers.page.scss'],
   standalone: false,
 })
-export class VouchersPage implements OnInit {
+export class VouchersPage {
   customer: MemberProfile | null = null;
   vouchers: VoucherViewModel[] = [];
+  staffList: string[] = [];
+  selectedStaffName = '';
   isLoading = false;
   redeemingId: string | null = null;
   errorMessage = '';
@@ -36,16 +44,55 @@ export class VouchersPage implements OnInit {
     private posState: PosStateService,
     private router: Router,
     private alertController: AlertController,
-    private toastController: ToastController
+    private alertService: AlertService,
+    private cdr: ChangeDetectorRef,
+    private ngZone: NgZone
   ) {}
 
-  ngOnInit(): void {
+  ionViewWillEnter(): void {
     this.customer = this.posState.getCustomer();
     if (!this.customer || !this.customer.PhoneNumber) {
       void this.router.navigate(['/find-customer']);
       return;
     }
+    void this.loadStaffList();
     void this.loadVouchers();
+  }
+
+  private getMerchantId(): string {
+    return this.posState.getMerchant()?.MerchantId || '';
+  }
+
+  private async loadStaffList(): Promise<void> {
+    const merchantId = this.getMerchantId();
+    if (!merchantId) {
+      return;
+    }
+    try {
+      const response = await lastValueFrom(
+        this.posApi.getAllStaff(merchantId).pipe(timeout(15000))
+      );
+      const names = (Array.isArray(response) ? response : [])
+        .map((item: StaffMember | string) => {
+          if (typeof item === 'string') {
+            return item.trim();
+          }
+          return String(
+            item?.StaffName ?? item?.['staffName'] ?? item?.Name ?? item?.['name'] ?? ''
+          ).trim();
+        })
+        .filter((name) => Boolean(name));
+
+      this.ngZone.run(() => {
+        this.staffList = Array.from(new Set(names));
+        if (!this.selectedStaffName && this.staffList.length > 0) {
+          this.selectedStaffName = this.staffList[0];
+        }
+        this.cdr.detectChanges();
+      });
+    } catch {
+      // Keep manual staff name input fallback if GetAllStaff fails
+    }
   }
 
   get customerInitial(): string {
@@ -66,17 +113,48 @@ export class VouchersPage implements OnInit {
       return;
     }
 
-    this.isLoading = true;
-    this.errorMessage = '';
+    this.ngZone.run(() => {
+      this.isLoading = true;
+      this.errorMessage = '';
+      this.cdr.detectChanges();
+    });
+
     try {
-      const response = await lastValueFrom(this.posApi.getVouchers(phone));
+      const response = await lastValueFrom(
+        this.posApi.getVouchers(phone).pipe(timeout(15000))
+      );
       const list = Array.isArray(response) ? response : [];
-      this.vouchers = list.map((item, idx) => this.mapVoucher(item as Record<string, unknown>, idx));
-    } catch {
-      this.errorMessage = 'Failed to load vouchers. Please try again.';
-      this.vouchers = [];
+      this.ngZone.run(() => {
+        this.vouchers = list.map((item, idx) =>
+          this.mapVoucher(item as Record<string, unknown>, idx)
+        );
+        this.cdr.detectChanges();
+      });
+      if (list.length === 0) {
+        await this.alertService.showError('No voucher found for this member.', 'Empty Voucher');
+      }
+    } catch (err: unknown) {
+      const rawMsg = extractApiErrorMessage(err, 'Failed to load vouchers. Please try again.');
+      const isNoVoucher =
+        /no voucher/i.test(rawMsg) ||
+        /unexpected token.*no voucher/i.test(rawMsg);
+      const msg = isNoVoucher ? 'No voucher found for this member.' : rawMsg;
+
+      this.ngZone.run(() => {
+        this.vouchers = [];
+        this.errorMessage = msg;
+        this.cdr.detectChanges();
+      });
+      if (isNoVoucher) {
+        await this.alertService.showError(msg, 'Empty Voucher');
+      } else {
+        await this.alertService.showError(msg);
+      }
     } finally {
-      this.isLoading = false;
+      this.ngZone.run(() => {
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      });
     }
   }
 
@@ -85,10 +163,26 @@ export class VouchersPage implements OnInit {
       return;
     }
 
+    if (this.staffList.length === 0) {
+      await this.loadStaffList();
+    }
+
+    const defaultStaff = this.selectedStaffName || this.staffList[0] || '';
+    const staffHint =
+      this.staffList.length > 0 ? `Staff: ${this.staffList.join(', ')}` : undefined;
+
     const alert = await this.alertController.create({
       header: 'Redeem Voucher',
-      message: `Enter staff password to redeem "${voucher.title}".`,
+      subHeader: staffHint,
+      message: `Enter staff name and password to redeem "${voucher.title}".`,
+      backdropDismiss: false,
       inputs: [
+        {
+          name: 'staffName',
+          type: 'text',
+          placeholder: 'Staff name',
+          value: defaultStaff,
+        },
         {
           name: 'staffPassword',
           type: 'password',
@@ -102,13 +196,19 @@ export class VouchersPage implements OnInit {
         },
         {
           text: 'Redeem',
-          handler: (data: { staffPassword?: string }) => {
+          handler: (data: { staffName?: string; staffPassword?: string }) => {
+            const staffName = data?.staffName?.trim() || '';
             const password = data?.staffPassword?.trim() || '';
+            if (!staffName) {
+              void this.showToast('Please enter staff name.', 'warning');
+              return false;
+            }
             if (!password) {
               void this.showToast('Please enter staff password.', 'warning');
               return false;
             }
-            void this.executeRedeem(voucher, password);
+            this.selectedStaffName = staffName;
+            void this.executeRedeem(voucher, staffName, password);
             return true;
           },
         },
@@ -118,38 +218,60 @@ export class VouchersPage implements OnInit {
     await alert.present();
   }
 
-  private async executeRedeem(voucher: VoucherViewModel, staffPassword: string): Promise<void> {
+  private async executeRedeem(
+    voucher: VoucherViewModel,
+    staffName: string,
+    staffPassword: string
+  ): Promise<void> {
     if (!this.customer?.PhoneNumber) {
       return;
     }
 
-    this.redeemingId = voucher.id;
-    const env = environment as Record<string, unknown>;
-    const merchantId = this.posState.getMerchant()?.MerchantId || (env['merchantId'] as string) || '';
-    const staffName = (env['staffName'] as string) || '';
+    this.ngZone.run(() => {
+      this.redeemingId = voucher.id;
+      this.cdr.detectChanges();
+    });
+    const merchantId = this.getMerchantId();
 
     try {
-      await lastValueFrom(
-        this.posApi.redeemVoucher({
-          Reward_Id: voucher.raw['Reward_Id'] ?? voucher.raw['RewardId'] ?? voucher.raw['Id'] ?? voucher.id,
-          Merchant_Id: merchantId,
-          PhoneNumber: this.customer.PhoneNumber,
-          ReferenceNumber: 'POS-' + Date.now(),
-          StaffName: staffName,
-          StaffPassword: staffPassword,
-        })
+      const responseText = await lastValueFrom(
+        this.posApi
+          .redeemVoucher({
+            Reward_Id:
+              voucher.raw['Reward_Id'] ?? voucher.raw['RewardId'] ?? voucher.raw['Id'] ?? voucher.id,
+            Merchant_Id: merchantId,
+            PhoneNumber: this.customer.PhoneNumber,
+            ReferenceNumber: 'POS-' + Date.now(),
+            StaffName: staffName,
+            StaffPassword: staffPassword,
+          })
+          .pipe(timeout(15000))
       );
 
-      await this.showToast('Voucher redeemed successfully.', 'success');
+      const message = (responseText ?? '').trim();
+      const isSuccess =
+        message === 'Scan Voucher Successful' || message.toLowerCase().includes('success');
+
+      if (!isSuccess) {
+        await this.showToast(message || 'Failed to redeem voucher.', 'danger');
+        return;
+      }
+
+      const successAlert = await this.alertController.create({
+        header: 'Success',
+        message: message || 'Scan Voucher Successful',
+        buttons: ['OK'],
+      });
+      await successAlert.present();
       await this.loadVouchers();
     } catch (err: unknown) {
-      const msg =
-        (err as { error?: { message?: string; Message?: string } })?.error?.message ||
-        (err as { error?: { Message?: string } })?.error?.Message ||
-        'Failed to redeem voucher.';
+      const msg = extractApiErrorMessage(err, 'Failed to redeem voucher.');
       await this.showToast(msg, 'danger');
     } finally {
-      this.redeemingId = null;
+      this.ngZone.run(() => {
+        this.redeemingId = null;
+        this.cdr.detectChanges();
+      });
     }
   }
 
@@ -215,12 +337,10 @@ export class VouchersPage implements OnInit {
     message: string,
     color: 'success' | 'danger' | 'warning'
   ): Promise<void> {
-    const toast = await this.toastController.create({
-      message,
-      duration: 3000,
-      color,
-      position: 'top',
-    });
-    await toast.present();
+    if (color === 'success') {
+      await this.alertService.showSuccess(message);
+    } else {
+      await this.alertService.showError(message);
+    }
   }
 }

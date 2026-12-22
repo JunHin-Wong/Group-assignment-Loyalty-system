@@ -54,12 +54,12 @@
       <p>Loading vouchers...</p>
     </div>
 
-    <ion-text color="danger" *ngIf="!isLoading && errorMessage" class="error-text">
+    <ion-text color="medium" *ngIf="!isLoading && errorMessage" class="error-text">
       <p>{{ errorMessage }}</p>
     </ion-text>
 
     <div class="empty-state" *ngIf="!isLoading && !errorMessage && vouchers.length === 0">
-      <p>No vouchers available</p>
+      <p>(empty voucher)</p>
     </div>
 
     <div class="voucher-list" *ngIf="!isLoading && vouchers.length > 0">
@@ -68,7 +68,7 @@
           <div class="card-header-row">
             <ion-card-title>{{ voucher.title }}</ion-card-title>
             <ion-badge
-              [color]="voucher.isUsed ? 'medium' : voucher.isExpired ? 'danger' : 'success'"
+              [color]="voucher.isUsed ? 'medium' : voucher.isExpired ? 'danger' : 'primary'"
             >
               {{ voucher.statusLabel }}
             </ion-badge>
@@ -82,7 +82,7 @@
           <p class="expiry-text">Expires: {{ voucher.expiryDateText }}</p>
           <ion-button
             expand="block"
-            color="success"
+            color="primary"
             class="redeem-btn"
             [disabled]="!voucher.canRedeem || redeemingId !== null"
             (click)="onRedeemClick(voucher)"
