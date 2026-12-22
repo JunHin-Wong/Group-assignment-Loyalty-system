@@ -115,4 +115,61 @@
 - press log out button to log out.
 - enter member details to change member details.(website only)
 
-### Next part ;
+
+## POS (Used by Cashier / Staff)
+
+### 1. Merchant Login Page
+
+<img width="442" height="935" alt="Screenshot 2026-12-22 161150" src="https://github.com/user-attachments/assets/66288685-3ba8-4e9d-a448-e3497499f45e" />
+
+#### How to use
+
+- enter the Merchant ID and Password to login.
+
+### 2. Find Customer Page
+
+<img width="437" height="935" alt="Screenshot 2026-12-22 161219" src="https://github.com/user-attachments/assets/9dbf30b7-53c4-4ee8-bc85-b05246373e20" />
+
+#### How to use
+
+- press the Scan QR code button to scan the customer's QR code using the camera.
+- press the Scan QR from image button to upload and scan a QR code from an image.
+- press the Cancel Scan button to stop the camera scanner.
+- enter the customer's phone number and press the Find button to search for the member details.
+- tap the matched customer card to proceed to the customer's page.
+
+### 3. Sale & Points Page
+
+<img width="442" height="937" alt="Screenshot 2026-12-22 161251" src="https://github.com/user-attachments/assets/df868621-4285-4ac1-8217-01ef2145c68a" />
+
+#### How to use
+
+- enter the Amount(RM) to automatically calculate the points to be awarded.
+- enter the Staff name and Staff password.
+- press the Confirm button to submit the sale and assign the points to the customer.
+- press the Back button to return to the Find Customer page.
+
+### 4. Vouchers Page
+
+<img width="437" height="932" alt="Screenshot 2026-12-22 161311" src="https://github.com/user-attachments/assets/472b196b-9eb1-4212-8f48-a55a7b9ab5ba" />
+
+#### How to use
+
+- press the Vouchers tab to view all available vouchers for the customer.
+- press the Redeem button on a voucher card to redeem the voucher for the customer.
+
+### 5. Spend Records Page
+
+<img width="432" height="930" alt="Screenshot 2026-12-22 173957" src="https://github.com/user-attachments/assets/eb0751be-85ee-4065-8f42-ca31e5e3870d" />
+
+#### How to use
+
+- press the Transactions tab and press Spend Records to view the customer's spend records.
+
+### 6. Point Records Page
+
+<img width="435" height="926" alt="Screenshot 2026-12-22 174004" src="https://github.com/user-attachments/assets/6cf59511-e9b7-48e8-9ca8-3f6c518aae98" />
+
+#### How to use
+
+- press the Transactions tab and press Point Records to view the customer's point records.
