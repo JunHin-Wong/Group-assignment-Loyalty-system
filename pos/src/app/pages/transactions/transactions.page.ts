@@ -1,8 +1,13 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, NgZone } from '@angular/core';
 import { Router } from '@angular/router';
 import { lastValueFrom } from 'rxjs';
+import { timeout } from 'rxjs/operators';
 import { AlertService } from '../../core/services/alert.service';
-import { MemberProfile, PosApiService } from '../../core/services/pos-api.service';
+import {
+  extractApiErrorMessage,
+  MemberProfile,
+  PosApiService,
+} from '../../core/services/pos-api.service';
 import { PosStateService } from '../../core/services/pos-state.service';
 
 export interface TransactionRecordViewModel {
@@ -18,7 +23,7 @@ export interface TransactionRecordViewModel {
   styleUrls: ['./transactions.page.scss'],
   standalone: false,
 })
-export class TransactionsPage implements OnInit {
+export class TransactionsPage{
   customer: MemberProfile | null = null;
   activeSegment: 'spend' | 'points' = 'spend';
   spendRecords: TransactionRecordViewModel[] = [];
@@ -30,10 +35,12 @@ export class TransactionsPage implements OnInit {
     private posApi: PosApiService,
     private posState: PosStateService,
     private router: Router,
-    private alertService: AlertService
+    private alertService: AlertService,
+    private cdr: ChangeDetectorRef,
+    private ngZone: NgZone
   ) {}
 
-  ngOnInit(): void {
+  ionViewWillEnter(): void {
     this.customer = this.posState.getCustomer();
     if (!this.customer || !this.customer.PhoneNumber) {
       void this.router.navigate(['/find-customer']);
@@ -67,29 +74,44 @@ export class TransactionsPage implements OnInit {
       return;
     }
 
-    this.isLoading = true;
-    this.errorMessage = '';
+    this.ngZone.run(() => {
+      this.isLoading = true;
+      this.errorMessage = '';
+      this.cdr.detectChanges();
+    });
+
     try {
       const [spendRes, pointRes] = await Promise.all([
-        lastValueFrom(this.posApi.getSpendRecords(phone)),
-        lastValueFrom(this.posApi.getPointRecords(phone)),
+        lastValueFrom(this.posApi.getSpendRecords(phone).pipe(timeout(15000))),
+        lastValueFrom(this.posApi.getPointRecords(phone).pipe(timeout(15000))),
       ]);
 
       const spendList = Array.isArray(spendRes) ? spendRes : [];
       const pointList = Array.isArray(pointRes) ? pointRes : [];
 
-      this.spendRecords = spendList
-        .map((item) => this.mapSpendRecord(item as Record<string, unknown>))
-        .sort((a, b) => b.timestamp - a.timestamp);
-      this.pointRecords = pointList
-        .map((item) => this.mapPointRecord(item as Record<string, unknown>))
-        .sort((a, b) => b.timestamp - a.timestamp);
-    } catch {
-      this.spendRecords = [];
-      this.pointRecords = [];
-      await this.alertService.showError('Failed to load transactions. Please try again.');
+      this.ngZone.run(() => {
+        this.spendRecords = spendList
+          .map((item) => this.mapSpendRecord(item as Record<string, unknown>))
+          .sort((a, b) => b.timestamp - a.timestamp);
+        this.pointRecords = pointList
+          .map((item) => this.mapPointRecord(item as Record<string, unknown>))
+          .sort((a, b) => b.timestamp - a.timestamp);
+        this.cdr.detectChanges();
+      });
+    } catch (err: unknown) {
+      const msg = extractApiErrorMessage(err, 'Failed to load transactions. Please try again.');
+      this.ngZone.run(() => {
+        this.spendRecords = [];
+        this.pointRecords = [];
+        this.errorMessage = msg;
+        this.cdr.detectChanges();
+      });
+      await this.alertService.showError(msg);
     } finally {
-      this.isLoading = false;
+      this.ngZone.run(() => {
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      });
     }
   }
 

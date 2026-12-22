@@ -1,5 +1,5 @@
 export const environment = {
-  production: true,
+  production: false,
   apiBaseUrl: 'https://xcodeappapi.xcode.com.my',
   apiUserName: 'admin',
   apiPassword: 'admin',
