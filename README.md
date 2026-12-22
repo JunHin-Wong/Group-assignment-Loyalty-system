@@ -3,8 +3,8 @@
 | Member Name | Do Which Part | Use What Technology |
 | - | - | - |
 | Wong Jun Hin| Admin Portal | Model View Controller |
-| Kenji | Mobile App | Ionic Angular (Ngmodels) |
-| Kenji | User Web |  |
+| Kenji Chong Kai Jin | Mobile App | Ionic Angular (Ngmodels) |
+| Kenji Chong Kai Jin | User Web | Model View Controller |
 | Tan Shi Wei | POS | Ionic Angular (Ngmodels) |
 
 ## Admin Portal (Used by Admin)
