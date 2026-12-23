@@ -309,7 +309,68 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // =========================================================================
-    // PART 5: LIVE IMAGE FILE PREVIEW (for Add Reward & Edit Reward file pickers)
+    // PART 5: STATUS <-> EXPIRY DATE SYNC (matches backend API expiry behavior)
+    // =========================================================================
+    function formatDateInput(dateObj) {
+        var year = dateObj.getFullYear();
+        var month = String(dateObj.getMonth() + 1).padStart(2, "0");
+        var day = String(dateObj.getDate()).padStart(2, "0");
+        return year + "-" + month + "-" + day;
+    }
+
+    function wireStatusAndExpirySync(statusId, expiryId) {
+        var statusSelect = document.getElementById(statusId);
+        var expiryInput = document.getElementById(expiryId);
+
+        if (!statusSelect || !expiryInput) {
+            return;
+        }
+
+        // When Status changes, make sure Expiry Date matches (Expired -> yesterday, Active -> +30 days).
+        statusSelect.addEventListener("change", function () {
+            var today = new Date();
+            today.setHours(0, 0, 0, 0);
+            var todayStr = formatDateInput(today);
+
+            if (statusSelect.value === "Expired") {
+                if (!expiryInput.value || expiryInput.value >= todayStr) {
+                    var yesterday = new Date(today);
+                    yesterday.setDate(yesterday.getDate() - 1);
+                    expiryInput.value = formatDateInput(yesterday);
+                }
+            } else {
+                if (!expiryInput.value || expiryInput.value < todayStr) {
+                    var nextMonth = new Date(today);
+                    nextMonth.setDate(nextMonth.getDate() + 30);
+                    expiryInput.value = formatDateInput(nextMonth);
+                }
+            }
+        });
+
+        // When Expiry Date changes, update the Status dropdown automatically.
+        expiryInput.addEventListener("change", function () {
+            if (!expiryInput.value) {
+                return;
+            }
+            var today = new Date();
+            today.setHours(0, 0, 0, 0);
+            var todayStr = formatDateInput(today);
+
+            if (expiryInput.value < todayStr) {
+                statusSelect.value = "Expired";
+            } else {
+                statusSelect.value = "Active";
+            }
+        });
+    }
+
+    wireStatusAndExpirySync("addVoucherStatus", "addVoucherExpiry");
+    wireStatusAndExpirySync("editVoucherStatus", "editVoucherExpiry");
+    wireStatusAndExpirySync("addRewardStatus", "addRewardExpiry");
+    wireStatusAndExpirySync("editRewardStatus", "editRewardExpiry");
+
+    // =========================================================================
+    // PART 6: LIVE IMAGE FILE PREVIEW (for Add Reward & Edit Reward file pickers)
     // =========================================================================
     function wireImageFilePreview(inputId, imgId, emptyId, captionId) {
         var fileInput = document.getElementById(inputId);
