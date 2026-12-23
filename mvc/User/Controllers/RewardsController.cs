@@ -56,13 +56,25 @@ public class RewardsController : Controller
             errorMessage = "Could not refresh latest points from the server. Showing your last saved balance.";
         }
 
-        // Sort rewards from lowest points to highest so the grid is easy to browse.
+        // Sort rewards: Active first (lowest points to highest), then Redeemed, then Expired.
         rewards = rewards
-            .OrderBy(r => r.Point ?? int.MaxValue)
+            .OrderBy(r => RewardsViewModel.IsRewardRedeemed(r) ? 1 : (RewardsViewModel.IsRewardExpired(r) ? 2 : 0))
+            .ThenBy(r => r.Point ?? int.MaxValue)
             .ToList();
 
-        int claimableCount = rewards.Count(r => (r.Point ?? 0) > 0 && points >= (r.Point ?? 0));
-        (int percent, string progressMsg) = CalculateNextRewardProgress(points, rewards);
+        List<RewardItem> activeRewards = rewards
+            .Where(r => !RewardsViewModel.IsRewardRedeemed(r) && !RewardsViewModel.IsRewardExpired(r))
+            .ToList();
+
+        int claimableCount = activeRewards.Count(r => (r.Point ?? 0) > 0 && points >= (r.Point ?? 0));
+        (int percent, string progressMsg) = CalculateNextRewardProgress(points, activeRewards);
+
+        // Sort vouchers: Active first, then Redeemed, then Expired so all statuses are clearly shown.
+        vouchers = vouchers
+            .OrderBy(v => RewardsViewModel.IsRedeemed(v) ? 1 : (RewardsViewModel.IsExpired(v) ? 2 : 0))
+            .ToList();
+
+        int activeVoucherCount = vouchers.Count(v => !RewardsViewModel.IsRedeemed(v) && !RewardsViewModel.IsExpired(v));
 
         var model = new RewardsViewModel
         {
@@ -72,7 +84,7 @@ public class RewardsController : Controller
             Points = points,
             ProgressPercent = percent,
             ProgressMessage = progressMsg,
-            ActiveVoucherCount = vouchers.Count,
+            ActiveVoucherCount = activeVoucherCount,
             ClaimableRewardCount = claimableCount,
             Vouchers = vouchers,
             Rewards = rewards,

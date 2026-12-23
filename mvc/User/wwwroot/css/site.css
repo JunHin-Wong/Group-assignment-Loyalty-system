@@ -1416,6 +1416,53 @@ body {
     color: #FFFFFF;
 }
 
+/* Disabled (Redeemed or Expired) Voucher Ticket */
+.rv-voucher-ticket--disabled {
+    background-color: #FAF8F6;
+    border-color: #E6DFDA;
+    opacity: 0.78;
+}
+
+.rv-voucher-ticket--disabled .rv-ticket-left {
+    background-color: #F4F0ED;
+}
+
+.rv-voucher-ticket--disabled .rv-ticket-headline {
+    color: #8C827B;
+}
+
+.rv-status-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.rv-status-pill--redeemed {
+    background-color: #ECE9E6;
+    color: #5E554F;
+}
+
+.rv-status-pill--expired {
+    background-color: #FDECEB;
+    color: var(--brand-error);
+}
+
+.rv-ticket-btn-disabled {
+    width: 100%;
+    min-height: 44px;
+    border-radius: 10px;
+    background-color: #EAE4DF;
+    border: 1px solid #DDD4CD;
+    color: #7D726B;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: not-allowed !important;
+    pointer-events: none;
+}
+
 /* Vertical Reward Catalog Card */
 .rv-reward-card {
     background-color: #FFFFFF;
@@ -1423,6 +1470,16 @@ body {
     border-radius: 16px;
     overflow: hidden;
     box-shadow: 0 4px 14px rgba(31, 29, 27, 0.05);
+}
+
+.rv-reward-card--disabled {
+    background-color: #FAF8F6;
+    border-color: #E6DFDA;
+    opacity: 0.78;
+}
+
+.rv-reward-card--disabled .rv-reward-img-box img {
+    filter: grayscale(70%);
 }
 
 .rv-reward-img-box {
@@ -1487,11 +1544,9 @@ body {
     color: #9C5338;
     font-size: 13px;
     font-weight: 700;
-}
-
-.rv-locked-btn:hover {
-    background-color: #FCE6D8;
-    color: #7D3A21;
+    cursor: not-allowed !important;
+    pointer-events: none;
+    opacity: 0.85;
 }
 
 @media (max-width: 767.98px) {

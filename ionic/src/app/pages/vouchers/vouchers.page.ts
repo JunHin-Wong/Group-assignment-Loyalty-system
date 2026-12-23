@@ -214,23 +214,39 @@ export class VouchersPage implements OnInit {
     this.showAllRewards = !this.showAllRewards;
   }
 
-  // Active vouchers only
+  // Active vouchers only (not expired and not already redeemed)
   get activeVouchers(): VoucherItem[] {
-    return this.vouchers.filter((v) => !this.isExpired(v));
+    return this.vouchers.filter((v) => !this.isExpired(v) && !this.isRedeemed(v));
   }
 
-  // Vouchers shown in the list (shows active first, or all if toggled / none active)
+  // Show all vouchers sorted: Active first, then Redeemed, then Expired
   get displayedVouchers(): VoucherItem[] {
-    if (this.showAllVouchers) {
-      return this.vouchers;
-    }
-    const active = this.activeVouchers;
-    return active.length > 0 ? active.slice(0, 3) : this.vouchers.slice(0, 3);
+    return [...this.vouchers].sort((a, b) => this.getVoucherOrder(a) - this.getVoucherOrder(b));
   }
 
-  // Rewards shown in the 2-column grid
+  private getVoucherOrder(voucher: VoucherItem): number {
+    if (!this.isRedeemed(voucher) && !this.isExpired(voucher)) {
+      return 0; // Active first
+    }
+    if (this.isRedeemed(voucher)) {
+      return 1; // Redeemed second
+    }
+    return 2; // Expired last
+  }
+
+  // Show all rewards sorted: Active first, then Redeemed, then Expired
   get displayedRewards(): RewardItem[] {
-    return this.showAllRewards ? this.rewards : this.rewards.slice(0, 4);
+    return [...this.rewards].sort((a, b) => this.getRewardOrder(a) - this.getRewardOrder(b));
+  }
+
+  private getRewardOrder(reward: RewardItem): number {
+    if (!this.isRewardRedeemed(reward) && !this.isRewardExpired(reward)) {
+      return 0; // Active first
+    }
+    if (this.isRewardRedeemed(reward)) {
+      return 1; // Redeemed second
+    }
+    return 2; // Expired last
   }
 
   // Progress bar message for the top Points Balance card
@@ -326,8 +342,14 @@ export class VouchersPage implements OnInit {
     });
   }
 
+  // Check if the voucher has already been redeemed/claimed by this customer
+  isRedeemed(voucher: VoucherItem): boolean {
+    const status = voucher.Status?.trim().toLowerCase() ?? '';
+    return status === 'claimed' || status === 'redeemed' || status === 'used';
+  }
+
   isExpired(voucher: VoucherItem): boolean {
-    if (voucher.Status?.toLowerCase() === 'expired') {
+    if (voucher.Status?.trim().toLowerCase() === 'expired') {
       return true;
     }
     if (!voucher.ExpireDate) {
@@ -336,12 +358,70 @@ export class VouchersPage implements OnInit {
     return new Date(voucher.ExpireDate).getTime() < Date.now();
   }
 
+  // Button text shown on each voucher ticket
+  getVoucherButtonLabel(voucher: VoucherItem): string {
+    if (this.isRedeemed(voucher)) {
+      return 'Redeemed';
+    }
+    if (this.isExpired(voucher)) {
+      return 'Expired';
+    }
+    return 'Use Now';
+  }
+
+  // Status badge text shown inside the voucher detail modal
+  getVoucherStatusLabel(voucher: VoucherItem): string {
+    if (this.isRedeemed(voucher)) {
+      return 'Redeemed';
+    }
+    if (this.isExpired(voucher)) {
+      return 'Expired';
+    }
+    return 'Active';
+  }
+
+  isRewardRedeemed(reward: RewardItem): boolean {
+    const status = reward.Status?.trim().toLowerCase() ?? '';
+    return status === 'claimed' || status === 'redeemed' || status === 'used';
+  }
+
+  isRewardExpired(reward: RewardItem): boolean {
+    if (reward.Status?.trim().toLowerCase() === 'expired') {
+      return true;
+    }
+    if (!reward.ExpireDate) {
+      return false;
+    }
+    return new Date(reward.ExpireDate).getTime() < Date.now();
+  }
+
+  getRewardButtonLabel(reward: RewardItem): string {
+    if (this.isRewardRedeemed(reward)) {
+      return 'Redeemed';
+    }
+    if (this.isRewardExpired(reward)) {
+      return 'Expired';
+    }
+    if (!this.canRedeem(reward)) {
+      const needed = (reward.Point ?? 0) - (this.user?.point ?? 0);
+      return `Need ${needed} pts`;
+    }
+    return 'Redeem';
+  }
+
   canRedeem(reward: RewardItem): boolean {
+    if (this.isRewardRedeemed(reward) || this.isRewardExpired(reward)) {
+      return false;
+    }
     return (this.user?.point ?? 0) >= (reward.Point ?? 0);
   }
 
-  // M6: Open voucher detail modal & fetch fresh detail via POST /api/MemberVoucher/GetVoucherById
+  // M6: Open voucher detail modal (only for active vouchers; redeemed/expired cannot be clicked)
   openVoucherDetail(voucher: VoucherItem): void {
+    if (this.isRedeemed(voucher) || this.isExpired(voucher)) {
+      return;
+    }
+
     this.selectedVoucher = voucher;
     const phone = this.user?.phoneNumber;
     const rewardId = voucher.RewardId;
@@ -370,8 +450,11 @@ export class VouchersPage implements OnInit {
     this.selectedVoucher = null;
   }
 
-  // Open reward redeem modal
+  // Open reward redeem modal (only when active AND customer has enough points)
   openRewardModal(reward: RewardItem): void {
+    if (!this.canRedeem(reward)) {
+      return;
+    }
     this.selectedReward = reward;
   }
 

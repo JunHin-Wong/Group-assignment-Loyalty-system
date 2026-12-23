@@ -69,4 +69,60 @@ public class RewardsViewModel
 
         return rawDate;
     }
+
+    /// <summary>
+    /// Checks if the voucher has already been redeemed/claimed by the customer.
+    /// </summary>
+    public static bool IsRedeemed(VoucherItem voucher)
+    {
+        string status = voucher.Status?.Trim() ?? string.Empty;
+        return status.Equals("Claimed", StringComparison.OrdinalIgnoreCase) ||
+               status.Equals("Redeemed", StringComparison.OrdinalIgnoreCase) ||
+               status.Equals("Used", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Checks if the voucher is expired by status or expiry date.
+    /// </summary>
+    public static bool IsExpired(VoucherItem voucher)
+    {
+        if (string.Equals(voucher.Status?.Trim(), "Expired", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+        if (DateTime.TryParse(voucher.ExpireDate, out DateTime parsed))
+        {
+            return parsed < DateTime.Now;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Checks if a reward is already redeemed/claimed/used.
+    /// </summary>
+    public static bool IsRewardRedeemed(RewardItem reward)
+    {
+        string status = reward.Status?.Trim() ?? string.Empty;
+        return status.Equals("Claimed", StringComparison.OrdinalIgnoreCase) ||
+               status.Equals("Redeemed", StringComparison.OrdinalIgnoreCase) ||
+               status.Equals("Used", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Checks if a reward is expired by status or expiry date.
+    /// </summary>
+    public static bool IsRewardExpired(RewardItem reward)
+    {
+        string status = reward.Status?.Trim() ?? string.Empty;
+        if (status.Equals("Expired", StringComparison.OrdinalIgnoreCase) ||
+            status.Equals("Inactive", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+        if (DateTime.TryParse(reward.ExpireDate, out DateTime parsed))
+        {
+            return parsed < DateTime.Now;
+        }
+        return false;
+    }
 }

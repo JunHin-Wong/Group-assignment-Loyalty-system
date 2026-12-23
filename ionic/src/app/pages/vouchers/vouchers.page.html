@@ -97,7 +97,7 @@
             @for (voucher of displayedVouchers; track voucher.Id ?? $index) {
               <article
                 class="ticket-card"
-                [class.ticket-card--expired]="isExpired(voucher)"
+                [class.ticket-card--expired]="isExpired(voucher) || isRedeemed(voucher)"
               >
                 <!-- Left Highlight Box -->
                 <div class="ticket-left">
@@ -125,10 +125,11 @@
                   <button
                     type="button"
                     class="use-now-btn"
-                    [class.use-now-btn--expired]="isExpired(voucher)"
+                    [class.use-now-btn--expired]="isExpired(voucher) || isRedeemed(voucher)"
+                    [disabled]="isExpired(voucher) || isRedeemed(voucher)"
                     (click)="openVoucherDetail(voucher)"
                   >
-                    {{ isExpired(voucher) ? 'Expired' : 'Use Now' }}
+                    {{ getVoucherButtonLabel(voucher) }}
                   </button>
                 </div>
               </article>
@@ -171,7 +172,10 @@
         } @else {
           <div class="rewards-grid">
             @for (reward of displayedRewards; track reward.Id ?? $index) {
-              <article class="reward-item-card">
+              <article
+                class="reward-item-card"
+                [class.reward-item-card--unavailable]="isRewardRedeemed(reward) || isRewardExpired(reward)"
+              >
                 <div class="reward-thumb">
                   @if (getRewardImageSrc(reward); as imgSrc) {
                     <img
@@ -195,9 +199,10 @@
                     type="button"
                     class="redeem-btn"
                     [class.redeem-btn--locked]="!canRedeem(reward)"
+                    [disabled]="!canRedeem(reward)"
                     (click)="openRewardModal(reward)"
                   >
-                    Redeem
+                    {{ getRewardButtonLabel(reward) }}
                   </button>
                 </div>
               </article>
@@ -239,9 +244,9 @@
               </span>
               <span
                 class="detail-pill"
-                [class.detail-pill--active]="!isExpired(voucher)"
+                [class.detail-pill--active]="!isExpired(voucher) && !isRedeemed(voucher)"
               >
-                {{ isExpired(voucher) ? 'Expired' : 'Active' }}
+                {{ getVoucherStatusLabel(voucher) }}
               </span>
             </div>
 
@@ -264,7 +269,7 @@
               }
             </div>
 
-            @if (!isExpired(voucher) && qrCodeUrl) {
+            @if (!isExpired(voucher) && !isRedeemed(voucher) && qrCodeUrl) {
               <div class="counter-qr-box">
                 <img
                   [src]="qrCodeUrl"
@@ -273,6 +278,8 @@
                 />
                 <p>Show this QR code to the cashier to use this voucher</p>
               </div>
+            } @else if (isRedeemed(voucher)) {
+              <p class="detail-desc">This voucher has already been redeemed.</p>
             }
 
             @if (voucher.TnC) {
