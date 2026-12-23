@@ -181,6 +181,9 @@ public class RewardService
         {
             // Step 1: Build the JSON body matching Swagger's "createReward" schema.
             // Note: Swagger's createReward does not have DiscountAmount, so we store discount in SubTitle & ShortTitle.
+            string cleanStatus = CleanStatus(input.Status);
+            DateTime resolvedExpiry = ResolveExpireDateForStatus(input.ExpireDate, cleanStatus);
+
             CreateRewardApiRequest requestBody = new CreateRewardApiRequest();
             requestBody.Name = input.Name.Trim();
             requestBody.Title = input.Name.Trim();
@@ -189,13 +192,13 @@ public class RewardService
             requestBody.Description = input.Description.Trim();
             requestBody.DescriptionIOS = input.Description.Trim();
             requestBody.Point = 0;
-            requestBody.Status = CleanStatus(input.Status);
+            requestBody.Status = cleanStatus;
             requestBody.Category = "Voucher";
             requestBody.Image = "";
             requestBody.ImageByte = "";
             requestBody.TnC = "";
             requestBody.CreateDate = DateTime.Now;
-            requestBody.ExpireDate = input.ExpireDate ?? DateTime.Today.AddMonths(1);
+            requestBody.ExpireDate = resolvedExpiry;
 
             // Step 2: Send POST /api/ManageRewards/CreateVoucher.
             HttpClient client = _httpClientFactory.CreateClient("LoyaltyApi");
@@ -245,6 +248,7 @@ public class RewardService
             }
 
             // Step 2: Update the editable fields from the form.
+            string cleanStatus = CleanStatus(input.Status);
             existing.Name = input.Name.Trim();
             existing.Title = input.Name.Trim();
             existing.SubTitle = input.Discount.Trim();
@@ -252,8 +256,8 @@ public class RewardService
             existing.DiscountAmount = input.Discount.Trim();
             existing.Description = input.Description.Trim();
             existing.DescriptionIOS = input.Description.Trim();
-            existing.ExpireDate = input.ExpireDate ?? existing.ExpireDate;
-            existing.Status = CleanStatus(input.Status);
+            existing.ExpireDate = ResolveExpireDateForStatus(input.ExpireDate ?? existing.ExpireDate, cleanStatus);
+            existing.Status = cleanStatus;
 
             if (string.IsNullOrWhiteSpace(existing.Type))
             {
@@ -312,6 +316,9 @@ public class RewardService
             }
 
             // Step 2: Build the JSON body matching Swagger's "createReward" schema.
+            string cleanStatus = CleanStatus(input.Status);
+            DateTime resolvedExpiry = ResolveExpireDateForStatus(input.ExpireDate, cleanStatus);
+
             CreateRewardApiRequest requestBody = new CreateRewardApiRequest();
             requestBody.Name = input.Name.Trim();
             requestBody.Title = input.Name.Trim();
@@ -320,13 +327,13 @@ public class RewardService
             requestBody.Point = input.PointsNeeded;
             requestBody.Description = input.Description.Trim();
             requestBody.DescriptionIOS = input.Description.Trim();
-            requestBody.Status = CleanStatus(input.Status);
+            requestBody.Status = cleanStatus;
             requestBody.Category = "Reward";
             requestBody.Image = imageUpload.FileName;
             requestBody.ImageByte = imageUpload.Base64Data;
             requestBody.TnC = "";
             requestBody.CreateDate = DateTime.Now;
-            requestBody.ExpireDate = input.ExpireDate ?? DateTime.Today.AddMonths(1);
+            requestBody.ExpireDate = resolvedExpiry;
 
             // Step 3: Send POST /api/ManageRewards/CreateReward.
             HttpClient client = _httpClientFactory.CreateClient("LoyaltyApi");
@@ -392,6 +399,7 @@ public class RewardService
             }
 
             // Step 3: Update the editable fields from the form.
+            string cleanStatus = CleanStatus(input.Status);
             existing.Name = input.Name.Trim();
             existing.Title = input.Name.Trim();
             existing.ShortTitle = input.Name.Trim();
@@ -399,8 +407,8 @@ public class RewardService
             existing.Point = input.PointsNeeded;
             existing.Description = input.Description.Trim();
             existing.DescriptionIOS = input.Description.Trim();
-            existing.ExpireDate = input.ExpireDate ?? existing.ExpireDate;
-            existing.Status = CleanStatus(input.Status);
+            existing.ExpireDate = ResolveExpireDateForStatus(input.ExpireDate ?? existing.ExpireDate, cleanStatus);
+            existing.Status = cleanStatus;
 
             if (string.IsNullOrWhiteSpace(existing.Type))
             {
@@ -563,6 +571,29 @@ public class RewardService
             return "Expired";
         }
         return "Active";
+    }
+
+    // The shared backend API always resets Status to "Active" on EditVoucher / EditReward,
+    // and determines expiry from ExpireDate. So if the admin chooses Expired with a future date,
+    // we move ExpireDate to yesterday; if they choose Active with a past date, we move it 1 month ahead.
+    private DateTime ResolveExpireDateForStatus(DateTime? chosenDate, string cleanStatus)
+    {
+        DateTime today = DateTime.Today;
+
+        if (cleanStatus == "Expired")
+        {
+            if (!chosenDate.HasValue || chosenDate.Value.Date >= today)
+            {
+                return today.AddDays(-1);
+            }
+            return chosenDate.Value;
+        }
+
+        if (!chosenDate.HasValue || chosenDate.Value.Date < today)
+        {
+            return today.AddMonths(1);
+        }
+        return chosenDate.Value;
     }
 
     private string BuildErrorMessage(string prefix, int statusCode, string rawBody)
