@@ -72,7 +72,12 @@
     </div>
 
     <div class="voucher-list" *ngIf="!isLoading && rewards.length > 0">
-      <ion-card *ngFor="let item of rewards" class="voucher-card">
+      <ion-card
+  *ngFor="let item of rewards"
+  class="voucher-card"
+  [button]="true"
+  (click)="onRewardClick(item)"
+>
         <ion-card-header>
           <div class="card-header-row">
             <ion-card-title>{{ item.Name || item.Title }}</ion-card-title>
