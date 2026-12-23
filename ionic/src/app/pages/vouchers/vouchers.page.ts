@@ -208,10 +208,12 @@ export class VouchersPage implements OnInit {
 
   toggleAllVouchers(): void {
     this.showAllVouchers = !this.showAllVouchers;
+    this.cdr.markForCheck();
   }
 
   toggleAllRewards(): void {
     this.showAllRewards = !this.showAllRewards;
+    this.cdr.markForCheck();
   }
 
   // Active vouchers only (not expired and not already redeemed)
@@ -219,9 +221,12 @@ export class VouchersPage implements OnInit {
     return this.vouchers.filter((v) => !this.isExpired(v) && !this.isRedeemed(v));
   }
 
-  // Show all vouchers sorted: Active first, then Redeemed, then Expired
+  // Vouchers sorted Active -> Redeemed -> Expired (3 by default, all when View All is toggled)
   get displayedVouchers(): VoucherItem[] {
-    return [...this.vouchers].sort((a, b) => this.getVoucherOrder(a) - this.getVoucherOrder(b));
+    const sorted = [...this.vouchers].sort(
+      (a, b) => this.getVoucherOrder(a) - this.getVoucherOrder(b),
+    );
+    return this.showAllVouchers ? sorted : sorted.slice(0, 3);
   }
 
   private getVoucherOrder(voucher: VoucherItem): number {
@@ -234,9 +239,12 @@ export class VouchersPage implements OnInit {
     return 2; // Expired last
   }
 
-  // Show all rewards sorted: Active first, then Redeemed, then Expired
+  // Rewards sorted Active -> Redeemed -> Expired (4 by default, all when View All is toggled)
   get displayedRewards(): RewardItem[] {
-    return [...this.rewards].sort((a, b) => this.getRewardOrder(a) - this.getRewardOrder(b));
+    const sorted = [...this.rewards].sort(
+      (a, b) => this.getRewardOrder(a) - this.getRewardOrder(b),
+    );
+    return this.showAllRewards ? sorted : sorted.slice(0, 4);
   }
 
   private getRewardOrder(reward: RewardItem): number {
