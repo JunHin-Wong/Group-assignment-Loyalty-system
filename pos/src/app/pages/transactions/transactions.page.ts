@@ -54,7 +54,7 @@ export class TransactionsPage{
     return name ? name.charAt(0).toUpperCase() : '?';
   }
 
-  navigateTo(route: 'add-sale' | 'vouchers' | 'transactions'): void {
+  navigateTo(route: 'add-sale' | 'vouchers' | 'rewards' | 'transactions'): void {
     if (route === 'transactions') {
       return;
     }

@@ -100,7 +100,7 @@ export class VouchersPage {
     return name ? name.charAt(0).toUpperCase() : '?';
   }
 
-  navigateTo(route: 'add-sale' | 'vouchers' | 'transactions'): void {
+  navigateTo(route: 'add-sale' | 'vouchers' | 'rewards' | 'transactions'): void {
     if (route === 'vouchers') {
       return;
     }

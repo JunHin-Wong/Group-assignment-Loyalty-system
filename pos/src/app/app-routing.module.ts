@@ -31,6 +31,10 @@ const routes: Routes = [
     redirectTo: 'login',
     pathMatch: 'full'
   },
+  {
+    path: 'rewards',
+    loadChildren: () => import('./pages/rewards/rewards.module').then( m => m.RewardsPageModule)
+  },
 ];
 
 @NgModule({
