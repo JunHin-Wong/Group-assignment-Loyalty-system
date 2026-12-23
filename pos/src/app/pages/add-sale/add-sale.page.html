@@ -78,6 +78,19 @@
     </div>
 
     <div class="field-group">
+      <label class="field-label" for="staff-name-input">Staff name</label>
+      <ion-input
+        id="staff-name-input"
+        type="text"
+        placeholder="Enter staff name"
+        fill="outline"
+        class="pos-input"
+        [(ngModel)]="staffName"
+        [disabled]="isLoading"
+      ></ion-input>
+    </div>
+
+    <div class="field-group">
       <label class="field-label" for="staff-password-input">Staff password</label>
       <ion-input
         id="staff-password-input"

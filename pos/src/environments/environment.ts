@@ -1,9 +1,9 @@
 export const environment = {
   production: false,
-  apiBaseUrl: '',
-  apiUserName: '',
-  apiPassword: '',
-  merchantId: '',
-  staffName: '',
-  staffPassword: '',
+  apiBaseUrl: 'https://xcodeappapi.xcode.com.my',
+  apiUserName: 'admin',
+  apiPassword: 'admin',
+  merchantId: 'M-0025',
+  staffName: 'HongTesting01',
+  staffPassword: '123123',
 };
