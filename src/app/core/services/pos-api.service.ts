@@ -154,7 +154,7 @@ export class PosApiService {
   getVouchers(PhoneNumber: string): Observable<unknown[]> {
     return this.http
       .post(
-        `${this.baseUrl}/api/MemberAccount/GetMemberVoucherHistories`,
+        `${this.baseUrl}/api/MemberVoucher/GetVoucherByPhone`,
         { PhoneNumber },
         { responseType: 'text' }
       )
@@ -174,6 +174,19 @@ export class PosApiService {
     return this.http.post(`${this.baseUrl}/api/MerchantScanReward/ScanReward`, body, {
       responseType: 'text',
     });
+  }
+
+  getAllRewards(): Observable<unknown[]> {
+    return this.http.get<unknown[]>(
+      `${this.baseUrl}/api/ManageRewards/GetAllRewards`
+    );
+  }
+
+  getRewardById(id: number): Observable<unknown> {
+    return this.http.post(
+      `${this.baseUrl}/api/ManageRewards/GetReward?id=${id}`,
+      {}
+    );
   }
 
   getSpendRecords(PhoneNumber: string): Observable<unknown[]> {

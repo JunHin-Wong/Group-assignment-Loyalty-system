@@ -130,7 +130,7 @@ export class AddSalePage implements OnInit {
     return name.charAt(0).toUpperCase();
   }
 
-  navigateTo(route: 'add-sale' | 'vouchers' | 'transactions'): void {
+  navigateTo(route: 'add-sale' | 'vouchers' | 'rewards' | 'transactions'): void {
     if (route === 'add-sale') {
       return;
     }
@@ -204,8 +204,8 @@ export class AddSalePage implements OnInit {
       );
       let newPoints = Number(latestDetails?.Point ?? oldPoints);
 
-      // 4. Assign points if CashSpend did not increment them
-      if (newPoints === oldPoints) {
+      // 4. Always record point assignment if points > 0
+      if (points > 0) {
         await lastValueFrom(
           this.posApi
             .assignPoint({
@@ -221,7 +221,7 @@ export class AddSalePage implements OnInit {
         latestDetails = await lastValueFrom(
           this.posApi.scanMember(customer.PhoneNumber).pipe(timeout(15000))
         );
-        newPoints = Number(latestDetails?.Point ?? oldPoints + points);
+        newPoints = Number(latestDetails?.Point ?? newPoints);
       }
 
       // 5. Update state and notify user
