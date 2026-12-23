@@ -1,0 +1,59 @@
+.tabs-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.tabs-qr-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.tabs-points-badge {
+  padding: 8px 18px;
+  border-radius: 10px;
+  background: #d95d39;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.tabs-qr-box {
+  padding: 18px;
+  border-radius: 20px;
+  border: 2px solid #f0e3da;
+  box-shadow: 0 8px 24px rgba(31, 29, 27, 0.08);
+}
+
+.tabs-qr-img {
+  width: 220px;
+  height: 220px;
+  display: block;
+}
+
+.tabs-qr-name {
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #1f1d1b;
+}
+
+.tabs-qr-phone {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #d95d39;
+}
+
+.tabs-qr-hint {
+  margin: 0;
+  font-size: 13px;
+  color: #6e625b;
+  max-width: 280px;
+  line-height: 1.45;
+}

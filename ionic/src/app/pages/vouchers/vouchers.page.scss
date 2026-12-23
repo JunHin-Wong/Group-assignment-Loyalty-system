@@ -1,0 +1,545 @@
+.vouchers-content {
+  --background: var(--ion-background-color, #fdf7f3);
+}
+
+.vouchers-shell {
+  height: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Top Curved Header (#D95D39) */
+.hero-header {
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+  background: linear-gradient(155deg, #e06b47 0%, #d95d39 60%, #c8512e 100%);
+  color: #fff;
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) 16px 86px;
+  border-radius: 0 0 32px 32px;
+}
+
+.hero-circle {
+  position: absolute;
+  width: 210px;
+  height: 210px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  top: -70px;
+  right: -50px;
+  pointer-events: none;
+}
+
+.header-bar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.header-icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-size: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.header-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+/* Fixed Balance Card & Scrollable Vouchers Area */
+.pinned-card-wrap {
+  flex-shrink: 0;
+  padding: 0 16px 8px;
+  margin-top: -66px;
+  position: relative;
+  z-index: 2;
+}
+
+.page-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 16px 108px;
+}
+
+.balance-card {
+  background: #fff;
+  border-radius: 20px;
+  padding: 18px 20px 16px;
+  text-align: center;
+  box-shadow: 0 10px 26px rgba(154, 72, 46, 0.14);
+  border: 1px solid #f2e5dc;
+}
+
+.balance-eyebrow {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  color: #d95d39;
+}
+
+.balance-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 4px 0;
+}
+
+.balance-number {
+  font-size: 36px;
+  font-weight: 800;
+  color: #1f1d1b;
+  line-height: 1.1;
+}
+
+.balance-unit {
+  font-size: 20px;
+  font-weight: 800;
+  color: #1f1d1b;
+  margin-top: 6px;
+}
+
+.gold-star-badge {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff3cc;
+  color: #e5a00d;
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2px;
+}
+
+.balance-subtitle {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: #6e625b;
+}
+
+.balance-progress-track {
+  height: 8px;
+  border-radius: 999px;
+  background: #f5e2d8;
+  overflow: hidden;
+}
+
+.balance-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #d95d39;
+}
+
+/* Section Headers */
+.content-section {
+  margin-top: 24px;
+}
+
+.section-eyebrow {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  color: #d95d39;
+}
+
+.section-caption {
+  margin: 2px 0 8px;
+  font-size: 12px;
+  color: #6e625b;
+}
+
+.section-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.section-heading {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: #1f1d1b;
+}
+
+.section-subtext {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #6e625b;
+}
+
+.view-all-btn {
+  min-height: 44px;
+  padding: 0 4px;
+  border: none;
+  background: transparent;
+  color: #d95d39;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.state-box {
+  background: #fff;
+  border-radius: 16px;
+  padding: 22px 16px;
+  color: #6e625b;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.state-box--empty {
+  flex-direction: column;
+  text-align: center;
+  border: 1px dashed #e2d3c9;
+
+  ion-icon {
+    font-size: 30px;
+    color: #d95d39;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+/* Ticket-Style Voucher Cards */
+.voucher-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ticket-card {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  background: #fff;
+  border-radius: 16px;
+  border: 1px solid #f0e3da;
+  box-shadow: 0 4px 14px rgba(31, 29, 27, 0.05);
+  overflow: hidden;
+}
+
+.ticket-card--expired {
+  opacity: 0.72;
+}
+
+.ticket-left {
+  width: 104px;
+  flex-shrink: 0;
+  margin: 8px;
+  padding: 10px 8px;
+  border-radius: 12px;
+  background: #fdf2ec;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 3px;
+}
+
+.ticket-highlight {
+  font-size: 16px;
+  font-weight: 800;
+  color: #d95d39;
+  line-height: 1.15;
+}
+
+.ticket-sub {
+  font-size: 10px;
+  color: #6e625b;
+  line-height: 1.2;
+}
+
+.ticket-divider {
+  width: 1px;
+  margin: 10px 0;
+  border-left: 1.5px dashed #e6d5ca;
+  position: relative;
+}
+
+.ticket-right {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 12px 12px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ticket-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.ticket-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: #1f1d1b;
+  line-height: 1.25;
+}
+
+.ticket-expiry {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: #6e625b;
+}
+
+.ticket-code {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #1f1d1b;
+  text-transform: uppercase;
+}
+
+.use-now-btn {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: none;
+  background: #d95d39;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.use-now-btn--expired {
+  background: #d8cec8;
+  color: #5c524c;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* 2-Column Redeem Rewards Grid */
+.rewards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.reward-item-card {
+  background: #fff;
+  border-radius: 14px;
+  border: 1px solid #f0e3da;
+  padding: 10px;
+  box-shadow: 0 4px 12px rgba(31, 29, 27, 0.04);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.reward-item-card--unavailable {
+  opacity: 0.72;
+}
+
+.reward-thumb {
+  width: 58px;
+  height: 58px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #fde8dc 0%, #f8d3bf 100%);
+  color: #d95d39;
+  font-size: 26px;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.reward-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.reward-item-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.reward-item-name {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1f1d1b;
+  line-height: 1.2;
+}
+
+.reward-pts-tag {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #fff4d6;
+  color: #b57a00;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.redeem-btn {
+  width: 100%;
+  min-height: 32px;
+  border-radius: 8px;
+  border: none;
+  background: #d95d39;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.redeem-btn--locked {
+  background: #e5d8d0;
+  color: #6e625b;
+}
+
+.redeem-btn:disabled {
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Modal Details */
+.detail-body {
+  padding-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+}
+
+.detail-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #6e625b;
+}
+
+.detail-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.detail-pill {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #f3ece7;
+  color: #6e625b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.detail-pill--primary {
+  background: #d95d39;
+  color: #fff;
+}
+
+.detail-pill--active {
+  background: #e6f5ec;
+  color: #2a854e;
+}
+
+.detail-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  color: #1f1d1b;
+}
+
+.detail-desc {
+  margin: 0;
+  font-size: 13px;
+  color: #4b423d;
+  line-height: 1.5;
+}
+
+.detail-info-card {
+  background: #fdf7f3;
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+
+  span {
+    color: #6e625b;
+  }
+}
+
+.counter-qr-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1.5px solid #f0e3da;
+  gap: 8px;
+
+  p {
+    margin: 0;
+    font-size: 12px;
+    color: #6e625b;
+  }
+}
+
+.counter-qr-img {
+  width: 170px;
+  height: 170px;
+  display: block;
+}
+
+.tnc-block {
+  font-size: 12px;
+  color: #6e625b;
+  line-height: 1.45;
+
+  p {
+    margin: 4px 0 0;
+  }
+}

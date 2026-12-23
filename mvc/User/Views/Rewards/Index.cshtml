@@ -1,0 +1,281 @@
+@model LoyaltySystem.User.Models.RewardsViewModel
+@{
+    ViewData["Title"] = "Rewards & Vouchers";
+}
+
+<!-- Coral Rounded Hero Banner -->
+<section class="rv-hero-banner mb-5">
+    <div class="row g-4 align-items-center">
+        <div class="col-lg-7">
+            <h1 class="rv-hero-title mb-2">Rewards &amp; Vouchers</h1>
+            <p class="rv-hero-subtitle mb-0">
+                View your active vouchers and redeem your points for delicious rewards at the counter.
+            </p>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="rv-summary-card">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="rv-star-icon">&#9733;</span>
+                    <span class="rv-balance-heading">@Model.Points Points Balance</span>
+                </div>
+                <div class="rv-member-meta mb-3">
+                    @Model.CustomerTier Member &bull; @Model.CustomerPhone
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="rv-progress-label">@Model.ProgressMessage</span>
+                    <span class="rv-progress-pct">@Model.ProgressPercent%</span>
+                </div>
+                <div class="points-progress-track mb-3" role="progressbar"
+                     aria-valuenow="@Model.ProgressPercent" aria-valuemin="0" aria-valuemax="100">
+                    <div class="points-progress-fill" style="width: @Model.ProgressPercent%;"></div>
+                </div>
+
+                <div class="rv-counts-pill">
+                    &#9733; @Model.ActiveVoucherCount Voucher(s) Active &bull; @Model.ClaimableRewardCount Reward(s) Claimable
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Section 1: My Active Vouchers -->
+<section class="mb-5">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+        <h2 class="section-heading mb-0">My Active Vouchers</h2>
+        <span class="rv-section-badge">@Model.ActiveVoucherCount Active</span>
+    </div>
+    <p class="section-subheading mb-3">Vouchers ready to apply on your next dine-in visit at the counter.</p>
+
+    @if (Model.Vouchers.Count == 0)
+    {
+        <div class="empty-state-card">
+            No active vouchers yet.
+        </div>
+    }
+    else
+    {
+        <div class="row g-3">
+            @foreach (var voucher in Model.Vouchers)
+            {
+                string vName = voucher.Name ?? voucher.Title ?? "Member Voucher";
+                string vHeadline = voucher.DiscountAmount.HasValue && voucher.DiscountAmount.Value > 0
+                    ? $"RM {voucher.DiscountAmount.Value:0.##} OFF"
+                    : (!string.IsNullOrWhiteSpace(voucher.ShortTitle) ? voucher.ShortTitle : vName);
+                string vSub = voucher.SubTitle ?? voucher.Category ?? "Member Perk";
+                string expiry = RewardsViewModel.FormatShortDate(voucher.ExpireDate);
+                string codeText = !string.IsNullOrWhiteSpace(voucher.RewardId)
+                    ? voucher.RewardId
+                    : (!string.IsNullOrWhiteSpace(voucher.Type) ? voucher.Type : "DINE-IN");
+                string fullDesc = voucher.Description ?? vSub;
+                string tnc = string.IsNullOrWhiteSpace(voucher.TnC)
+                    ? "Show your Member QR code to the cashier at the counter to apply this voucher."
+                    : voucher.TnC;
+                bool isRedeemed = RewardsViewModel.IsRedeemed(voucher);
+                bool isExpired = !isRedeemed && RewardsViewModel.IsExpired(voucher);
+                bool isUnavailable = isRedeemed || isExpired;
+                string btnLabel = isRedeemed ? "Redeemed" : (isExpired ? "Expired" : "Use Voucher");
+
+                <div class="col-12 col-md-6 col-lg-4">
+                    <div class="rv-voucher-ticket @(isUnavailable ? "rv-voucher-ticket--disabled" : "") h-100">
+                        <div class="rv-ticket-left">
+                            <div class="rv-ticket-headline">@vHeadline</div>
+                            <div class="rv-ticket-sub">@vSub</div>
+                        </div>
+
+                        <div class="rv-ticket-divider" aria-hidden="true"></div>
+
+                        <div class="rv-ticket-right">
+                            <div class="d-flex align-items-center justify-content-between gap-2">
+                                <div class="rv-ticket-name text-truncate" title="@vName">@vName</div>
+                                @if (isRedeemed)
+                                {
+                                    <span class="rv-status-pill rv-status-pill--redeemed">Redeemed</span>
+                                }
+                                else if (isExpired)
+                                {
+                                    <span class="rv-status-pill rv-status-pill--expired">Expired</span>
+                                }
+                            </div>
+                            <div class="rv-ticket-expiry">@(isExpired ? $"Expired on {expiry}" : $"Valid until {expiry}")</div>
+                            <div class="rv-ticket-code mb-2" title="@codeText">@codeText</div>
+
+                            @if (isUnavailable)
+                            {
+                                <button type="button"
+                                        class="btn rv-ticket-btn-disabled mt-auto"
+                                        disabled
+                                        aria-disabled="true">
+                                    @btnLabel
+                                </button>
+                            }
+                            else
+                            {
+                                <button type="button"
+                                        class="btn rv-ticket-btn mt-auto"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#rvDetailModal"
+                                        data-title="@vName"
+                                        data-badge="Valid until @expiry"
+                                        data-description="@fullDesc"
+                                        data-note="@tnc">
+                                    @btnLabel
+                                </button>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</section>
+
+<!-- Section 2: Redeem Rewards with Points (W3) -->
+<section class="mb-4">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+        <h2 class="section-heading mb-0">Redeem Rewards with Points</h2>
+        <span class="rv-section-badge">Available: @Model.Points PTS</span>
+    </div>
+    <p class="section-subheading mb-3">Exchange your points at the counter for free meals, drinks, and perks.</p>
+
+    @if (Model.Rewards.Count == 0)
+    {
+        <div class="empty-state-card">
+            No rewards available.
+        </div>
+    }
+    else
+    {
+        <div class="row g-3">
+            @foreach (var reward in Model.Rewards)
+            {
+                bool isRewardRedeemed = RewardsViewModel.IsRewardRedeemed(reward);
+                bool isRewardExpired = !isRewardRedeemed && RewardsViewModel.IsRewardExpired(reward);
+                bool isRewardUnavailable = isRewardRedeemed || isRewardExpired;
+
+                string rewardName = reward.Name ?? reward.Title ?? "Reward";
+                int ptsNeeded = reward.Point ?? 0;
+                bool canRedeem = !isRewardUnavailable && Model.Points >= ptsNeeded;
+                int ptsShort = Math.Max(0, ptsNeeded - Model.Points);
+                string rewardDesc = reward.Description ?? reward.SubTitle ?? "Redeem this reward at the cashier counter.";
+                string? imgSrc = Model.GetImageSrc(reward.ImageByte, reward.Image);
+
+                <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                    <div class="rv-reward-card @(isRewardUnavailable ? "rv-reward-card--disabled" : "") h-100 d-flex flex-column">
+                        <div class="rv-reward-img-box">
+                            @if (!string.IsNullOrEmpty(imgSrc))
+                            {
+                                <img src="@imgSrc" alt="@rewardName"
+                                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                                <div class="rv-reward-fallback" style="display: none;">&#127873;</div>
+                            }
+                            else
+                            {
+                                <div class="rv-reward-fallback">&#127873;</div>
+                            }
+                        </div>
+
+                        <div class="rv-reward-body d-flex flex-column flex-grow-1">
+                            <h3 class="rv-reward-name" title="@rewardName">@rewardName</h3>
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                                <span class="reward-pts-pill">@ptsNeeded PTS</span>
+                                @if (isRewardRedeemed)
+                                {
+                                    <span class="rv-status-pill rv-status-pill--redeemed">Redeemed</span>
+                                }
+                                else if (isRewardExpired)
+                                {
+                                    <span class="rv-status-pill rv-status-pill--expired">Expired</span>
+                                }
+                            </div>
+
+                            @if (!canRedeem)
+                            {
+                                <button type="button"
+                                        class="btn @(isRewardUnavailable ? "rv-ticket-btn-disabled" : "rv-locked-btn") mt-auto"
+                                        style="cursor: not-allowed;"
+                                        disabled
+                                        aria-disabled="true">
+                                    @if (isRewardRedeemed)
+                                    {
+                                        <span>Redeemed</span>
+                                    }
+                                    else if (isRewardExpired)
+                                    {
+                                        <span>Expired</span>
+                                    }
+                                    else
+                                    {
+                                        <span>&#128274; Need @ptsShort PTS</span>
+                                    }
+                                </button>
+                            }
+                            else
+                            {
+                                <button type="button"
+                                        class="btn mt-auto rv-redeem-btn"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#rvDetailModal"
+                                        data-title="@rewardName"
+                                        data-badge="@ptsNeeded PTS Required"
+                                        data-description="@rewardDesc"
+                                        data-note="You have enough points! Show your Member QR code at the counter to redeem this reward.">
+                                    <span>Redeem Reward</span>
+                                </button>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</section>
+
+<!-- Detail Modal for Vouchers & Rewards -->
+<div class="modal fade" id="rvDetailModal" tabindex="-1" aria-labelledby="rvDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold" id="rvDetailModalLabel">Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body pt-2">
+                <span id="rvDetailBadge" class="badge rounded-pill mb-3 detail-modal-badge"></span>
+                <p id="rvDetailDesc" class="mb-3"></p>
+                <div id="rvDetailNote" class="p-3 rounded-3 detail-modal-note small"></div>
+            </div>
+            <div class="modal-footer border-0 pt-0 d-flex justify-content-between">
+                <button type="button"
+                        class="btn hero-secondary-btn"
+                        data-bs-dismiss="modal"
+                        data-bs-toggle="modal"
+                        data-bs-target="#qrModal">
+                    Show My QR Code
+                </button>
+                <button type="button" class="btn rv-redeem-btn px-4" style="width: auto;" data-bs-dismiss="modal">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var modal = document.getElementById("rvDetailModal");
+            if (modal) {
+                modal.addEventListener("show.bs.modal", function (event) {
+                    var btn = event.relatedTarget;
+                    if (!btn) return;
+
+                    document.getElementById("rvDetailModalLabel").textContent = btn.getAttribute("data-title") || "Details";
+                    document.getElementById("rvDetailBadge").textContent = btn.getAttribute("data-badge") || "";
+                    document.getElementById("rvDetailDesc").textContent = btn.getAttribute("data-description") || "";
+                    document.getElementById("rvDetailNote").textContent = btn.getAttribute("data-note") || "";
+                });
+            }
+        })();
+    </script>
+}

@@ -1,0 +1,361 @@
+@using System.Text.Json
+@model LoyaltySystem.Admin.Models.PointsPageViewModel
+@{
+    ViewData["Title"] = "Point records";
+    string refreshUrl = Url.Action("Refresh", "Points", new { search = Model.SearchText, page = Model.CurrentPage }) ?? "/Points/Refresh";
+    bool hasSearch = !string.IsNullOrWhiteSpace(Model.SearchText);
+}
+
+<div class="admin-page-header">
+    <div>
+        <div class="admin-page-eyebrow">Admin Portal</div>
+        <h1 class="admin-page-title">Point records</h1>
+        <p class="admin-page-subtitle">View all point assignments awarded to customers by restaurant staff.</p>
+    </div>
+
+    <div class="members-header-actions">
+        <span class="dashboard-updated-text d-none d-sm-inline">
+            Last updated: @Model.LastUpdated.ToString("HH:mm:ss")
+        </span>
+        <button type="button"
+                id="pointsRefreshBtn"
+                class="btn btn-primary-brand members-primary-btn"
+                data-refresh-url="@refreshUrl">
+            <svg id="pointsRefreshIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                <polyline points="21 3 21 9 15 9" />
+            </svg>
+            <span id="pointsRefreshBtnText">Refresh records</span>
+        </button>
+    </div>
+</div>
+
+<!-- API Error Banner -->
+@if (Model.HasError)
+{
+    <div class="alert alert-danger dashboard-alert-card" role="alert">
+        <div>
+            <strong>Unable to load point records.</strong>
+            <span class="ms-1">@Model.ErrorMessage</span>
+        </div>
+        <a href="@refreshUrl" class="btn btn-outline-danger" style="min-height: 44px;">Retry</a>
+    </div>
+}
+
+<!-- 3 KPI Summary Cards -->
+<section class="members-kpi-grid" aria-label="Point records summary metrics">
+    <div class="admin-card dashboard-kpi-card">
+        <div class="dashboard-kpi-label">Total Records</div>
+        <div class="dashboard-kpi-row">
+            <span class="dashboard-kpi-value">@Model.TotalRecords.ToString("N0")</span>
+            <span class="dashboard-kpi-pill dashboard-kpi-pill-brand">Newest first</span>
+        </div>
+        <div class="dashboard-kpi-sub">All point assignment transactions</div>
+    </div>
+
+    <div class="admin-card dashboard-kpi-card">
+        <div class="dashboard-kpi-label">Total Points Assigned</div>
+        <div class="dashboard-kpi-row">
+            <span class="dashboard-kpi-value dashboard-kpi-value-accent">@Model.TotalPoints.ToString("N0")</span>
+            <span class="dashboard-kpi-pill dashboard-kpi-pill-warn">pts</span>
+        </div>
+        <div class="dashboard-kpi-sub">Cumulative points awarded via POS</div>
+    </div>
+
+    <div class="admin-card dashboard-kpi-card">
+        <div class="dashboard-kpi-label">Unique Customers</div>
+        <div class="dashboard-kpi-row">
+            <span class="dashboard-kpi-value dashboard-kpi-value-success">@Model.UniqueCustomers.ToString("N0")</span>
+            <span class="dashboard-kpi-pill dashboard-kpi-pill-success">Members</span>
+        </div>
+        <div class="dashboard-kpi-sub">Distinct customers who earned points</div>
+    </div>
+</section>
+
+<!-- Point Records Table Card -->
+<section class="admin-card members-table-card" aria-label="Point assignment records">
+    <!-- Search Toolbar -->
+    <div class="members-toolbar">
+        <form id="pointsSearchForm" method="get" asp-controller="Points" asp-action="Index" class="points-search-form">
+            <div class="members-search-wrap">
+                <span class="members-search-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8" />
+                        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                    </svg>
+                </span>
+                <input type="text"
+                       id="pointsSearchInput"
+                       name="search"
+                       class="form-control members-search-input"
+                       placeholder="Search customer, phone, or staff"
+                       value="@Model.SearchText"
+                       autocomplete="off"
+                       aria-label="Search point records by customer, phone, or staff" />
+            </div>
+
+            <button type="submit" id="pointsSearchBtn" class="btn btn-members-secondary">
+                <span id="pointsSearchSpinner" class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                <span id="pointsSearchBtnText">Search</span>
+            </button>
+
+            @if (hasSearch)
+            {
+                <a asp-controller="Points" asp-action="Index" class="btn btn-outline-brand points-clear-btn">Clear</a>
+            }
+        </form>
+
+        <span class="members-results-badge">
+            @if (hasSearch)
+            {
+                @($"{Model.TotalFilteredRecords:N0} of {Model.TotalRecords:N0} matched")
+            }
+            else
+            {
+                @($"{Model.TotalRecords:N0} {(Model.TotalRecords == 1 ? "record" : "records")}")
+            }
+        </span>
+    </div>
+
+    @if (Model.Records.Count > 0)
+    {
+        <!-- Responsive Data Table -->
+        <div class="table-responsive">
+            <table class="table members-table mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col" class="ps-4">Customer</th>
+                        <th scope="col">Points</th>
+                        <th scope="col">Staff Name</th>
+                        <th scope="col">Date</th>
+                        <th scope="col" class="text-end pe-4">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Records)
+                    {
+                        <tr>
+                            <td class="ps-4">
+                                <div class="members-name-cell">
+                                    <span class="members-avatar" aria-hidden="true">@item.AvatarLetters</span>
+                                    <div class="min-w-0">
+                                        <div class="members-name-text text-truncate">@item.MemberName</div>
+                                        <div class="members-phone points-phone-sub">@item.MemberPhone</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="text-nowrap">
+                                <span class="points-badge @(item.IsNegativePoints ? "is-negative" : "")">@item.PointsBadgeText</span>
+                            </td>
+                            <td class="text-nowrap">
+                                <div class="points-staff-name">@item.StaffName</div>
+                                <div class="points-merchant-sub">@item.MerchantDisplay</div>
+                            </td>
+                            <td class="text-nowrap">
+                                <div class="points-date-main">@item.DateDisplay</div>
+                                @if (!string.IsNullOrEmpty(item.TimeDisplay))
+                                {
+                                    <div class="points-date-time">@item.TimeDisplay</div>
+                                }
+                            </td>
+                            <td class="text-end pe-4">
+                                <button type="button"
+                                        class="btn btn-table-detail points-detail-btn"
+                                        data-id="@item.Id"
+                                        data-avatar="@item.AvatarLetters"
+                                        data-customer="@item.MemberName"
+                                        data-phone="@item.MemberPhone"
+                                        data-points-badge="@item.PointsBadgeText"
+                                        data-points-detail="@item.PointsDetailText"
+                                        data-points-negative="@(item.IsNegativePoints ? "true" : "false")"
+                                        data-staff="@item.StaffName"
+                                        data-merchant="@item.MerchantDisplay"
+                                        data-date="@item.FullDateTimeDisplay"
+                                        data-description="@item.Description"
+                                        data-record-id="@item.PointRecordId">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                                        <circle cx="12" cy="12" r="3" />
+                                    </svg>
+                                    <span>Detail</span>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination Footer -->
+        <div class="members-pagination-footer">
+            <div class="members-pagination-info">
+                Showing @Model.ShowingFrom.ToString("N0")–@Model.ShowingTo.ToString("N0") of @Model.TotalFilteredRecords.ToString("N0") records
+            </div>
+
+            <div class="members-pagination-buttons" role="navigation" aria-label="Point records pagination">
+                @if (Model.CurrentPage > 1)
+                {
+                    <a class="btn btn-page-nav"
+                       asp-controller="Points"
+                       asp-action="Index"
+                       asp-route-search="@Model.SearchText"
+                       asp-route-page="@(Model.CurrentPage - 1)">Prev</a>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-page-nav" disabled>Prev</button>
+                }
+
+                @{
+                    bool lastWasDots = false;
+                    for (int p = 1; p <= Model.TotalPages; p++)
+                    {
+                        bool shouldShow = (p == 1) || (p == Model.TotalPages) || (Math.Abs(p - Model.CurrentPage) <= 1);
+                        if (shouldShow)
+                        {
+                            string activeClass = p == Model.CurrentPage ? " is-active" : "";
+                            <a class="btn btn-page-num@(activeClass)"
+                               asp-controller="Points"
+                               asp-action="Index"
+                               asp-route-search="@Model.SearchText"
+                               asp-route-page="@p">@p</a>
+                            lastWasDots = false;
+                        }
+                        else if (!lastWasDots)
+                        {
+                            <span class="members-page-ellipsis">&hellip;</span>
+                            lastWasDots = true;
+                        }
+                    }
+                }
+
+                @if (Model.CurrentPage < Model.TotalPages)
+                {
+                    <a class="btn btn-page-nav"
+                       asp-controller="Points"
+                       asp-action="Index"
+                       asp-route-search="@Model.SearchText"
+                       asp-route-page="@(Model.CurrentPage + 1)">Next</a>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-page-nav" disabled>Next</button>
+                }
+            </div>
+        </div>
+    }
+    else if (!Model.HasError && Model.TotalRecords == 0)
+    {
+        <!-- Empty State: No Point Records At All -->
+        <div class="admin-empty-state">
+            <div class="admin-empty-icon" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 7v5l3 2" />
+                </svg>
+            </div>
+            <h2 class="h5 fw-bold mb-1">No point records yet</h2>
+            <p class="text-muted mb-0">Point assignments awarded by cashiers in the POS will appear here.</p>
+        </div>
+    }
+    else if (!Model.HasError)
+    {
+        <!-- Empty State: Search Returned 0 Matches -->
+        <div class="admin-empty-state">
+            <div class="admin-empty-icon" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+            </div>
+            <h2 class="h5 fw-bold mb-1">No matching point records</h2>
+            <p class="text-muted mb-3">Try a different customer name, phone number, or staff name.</p>
+            <a asp-controller="Points" asp-action="Index" class="btn btn-outline-brand px-4 fw-semibold">
+                Clear search
+            </a>
+        </div>
+    }
+</section>
+
+<!-- =========================================================================
+     POINT RECORD DETAIL MODAL (Close via × button, Esc, or click anywhere)
+     ========================================================================= -->
+<div class="modal fade" id="pointDetailModal" tabindex="-1" aria-labelledby="pointDetailModalLabel" aria-hidden="true" data-bs-backdrop="true" data-bs-keyboard="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content admin-modal member-detail-dismiss-surface" title="Click anywhere or press × to close">
+            <div class="modal-header admin-modal-header admin-modal-header-tinted">
+                <div class="d-flex align-items-center gap-3 min-w-0">
+                    <span id="pointDetailAvatar" class="members-avatar members-avatar-lg" aria-hidden="true">C</span>
+                    <div class="min-w-0">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <h2 class="modal-title h5 fw-extrabold mb-0 text-truncate" id="pointDetailModalLabel">Point record</h2>
+                            <span id="pointDetailPointsBadge" class="points-badge">+0 pts</span>
+                        </div>
+                        <div id="pointDetailRecordNum" class="small text-muted mt-1">—</div>
+                    </div>
+                </div>
+                <button type="button" class="admin-modal-close-btn" data-bs-dismiss="modal" aria-label="Close point record details">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="modal-body p-4">
+                <div class="member-detail-grid">
+                    <div class="member-detail-item">
+                        <div class="member-detail-label">Phone Number</div>
+                        <div id="pointDetailPhone" class="member-detail-value members-phone">—</div>
+                    </div>
+                    <div class="member-detail-item">
+                        <div class="member-detail-label">Points Awarded</div>
+                        <div id="pointDetailPoints" class="member-detail-value points-detail-highlight">—</div>
+                    </div>
+                    <div class="member-detail-item">
+                        <div class="member-detail-label">Staff Name</div>
+                        <div id="pointDetailStaff" class="member-detail-value">—</div>
+                    </div>
+                    <div class="member-detail-item">
+                        <div class="member-detail-label">Merchant</div>
+                        <div id="pointDetailMerchant" class="member-detail-value">—</div>
+                    </div>
+                    <div class="member-detail-item points-detail-full">
+                        <div class="member-detail-label">Date &amp; Time Assigned</div>
+                        <div id="pointDetailDate" class="member-detail-value">—</div>
+                    </div>
+                    <div class="member-detail-item points-detail-full">
+                        <div class="member-detail-label">Description</div>
+                        <div id="pointDetailDescription" class="member-detail-value text-break">—</div>
+                    </div>
+                    <div class="member-detail-item points-detail-full">
+                        <div class="member-detail-label">Point Record ID</div>
+                        <div id="pointDetailRecordId" class="member-detail-value members-phone text-break">—</div>
+                    </div>
+                </div>
+
+                <div class="text-center mt-3 pt-2">
+                    <span class="small text-muted">Click anywhere or press <strong>&times;</strong> to close</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/points.js" asp-append-version="true"></script>
+
+    @if (ViewBag.RefreshErrorMessage != null)
+    {
+        string errTitle = ViewBag.RefreshErrorTitle?.ToString() ?? "Refresh Failed";
+        string errText = ViewBag.RefreshErrorMessage.ToString() ?? "Unable to load point records.";
+        <script>
+            Swal.fire({
+                icon: "error",
+                title: @Html.Raw(JsonSerializer.Serialize(errTitle)),
+                text: @Html.Raw(JsonSerializer.Serialize(errText)),
+                confirmButtonColor: "#D95D39"
+            });
+        </script>
+    }
+}

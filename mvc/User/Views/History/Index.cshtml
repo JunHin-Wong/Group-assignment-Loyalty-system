@@ -1,0 +1,323 @@
+@model LoyaltySystem.User.Models.HistoryViewModel
+@{
+    ViewData["Title"] = "Order & Points History";
+}
+
+<div class="mb-4">
+    <h1 class="history-page-title mb-1">Order &amp; Points History</h1>
+    <p class="history-page-subtitle mb-0">
+        Track your point earnings, reward redemptions, and vouchers used.
+    </p>
+</div>
+
+<!-- 4 Summary Stat Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="history-stat-card h-100">
+            <div class="stat-label">Current Points Balance</div>
+            <div class="stat-value">@Model.CurrentPoints.ToString("N0") PTS</div>
+            <div class="stat-meta">@Model.CustomerTier Member &bull; @Model.CustomerPhone</div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="history-stat-card h-100">
+            <div class="stat-label">Lifetime Points Earned</div>
+            <div class="stat-value">@Model.LifetimePointsEarned.ToString("N0") PTS</div>
+            <div class="stat-meta">Total points earned so far</div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="history-stat-card h-100">
+            <div class="stat-label">Total Transactions</div>
+            <div class="stat-value">@Model.TotalTransactions</div>
+            <div class="stat-meta">@Model.LatestActivityText</div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="history-stat-card h-100">
+            <div class="stat-label">Rewards &amp; Vouchers</div>
+            <div class="stat-value">@Model.RewardsAndVouchersCount</div>
+            <div class="stat-meta">Redeemed at counter</div>
+        </div>
+    </div>
+</div>
+
+<!-- Search, Category Filter Pills, Time Range & Refresh -->
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+    <div class="d-flex flex-wrap align-items-center gap-2 flex-grow-1">
+        <div class="history-search-wrap">
+            <span class="history-search-icon" aria-hidden="true">&#128269;</span>
+            <input type="text"
+                   id="historySearchInput"
+                   class="form-control history-search-input"
+                   placeholder="Search transactions, references..." />
+        </div>
+
+        <div class="d-flex flex-wrap gap-2" id="historyFilterPills">
+            <button type="button" class="history-filter-pill active" data-filter="all">All History</button>
+            <button type="button" class="history-filter-pill" data-filter="points">Points Earned (+)</button>
+            <button type="button" class="history-filter-pill" data-filter="reward">Redeemed Rewards (-)</button>
+            <button type="button" class="history-filter-pill" data-filter="voucher">Used Vouchers</button>
+        </div>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+        <select id="historyTimeFilter" class="form-select history-time-select" aria-label="Filter by time range">
+            <option value="all" selected>All Time</option>
+            <option value="30">Last 30 Days</option>
+            <option value="180">Last 6 Months</option>
+        </select>
+
+        <a id="refreshHistoryBtn"
+           asp-controller="History"
+           asp-action="Index"
+           asp-route-refreshed="true"
+           class="btn history-refresh-btn">
+            <span id="historyRefreshSpinner" class="btn-spinner btn-spinner--dark is-hidden" aria-hidden="true"></span>
+            <span id="historyRefreshText">&#8635; Refresh</span>
+        </a>
+    </div>
+</div>
+
+<!-- Month-Grouped Transaction List Card -->
+<div class="history-list-card">
+    @if (Model.MonthGroups.Count == 0)
+    {
+        <div class="p-5 text-center text-muted">
+            No transactions yet.
+        </div>
+    }
+    else
+    {
+        <div id="historyGroupsContainer">
+            @foreach (var group in Model.MonthGroups)
+            {
+                <div class="history-month-group">
+                    <div class="history-month-header">@group.MonthLabel</div>
+
+                    @foreach (var item in group.Items)
+                    {
+                        string iconHtml = item.Category == "voucher"
+                            ? "&#127915;"
+                            : (item.Category == "reward" ? "&#127873;" : "&#127869;");
+                        string badgeClass = item.Category == "voucher"
+                            ? "type-badge--voucher"
+                            : (item.Category == "reward" ? "type-badge--reward" : "type-badge--points");
+
+                        <div class="history-row"
+                             data-category="@item.Category"
+                             data-date="@item.IsoDate"
+                             data-search="@($"{item.Title} {item.Subtitle} {item.ReferenceNumber} {item.BadgeText}".ToLowerInvariant())">
+                            <div class="d-flex align-items-center gap-3 history-row-main">
+                                <div class="history-row-icon" aria-hidden="true">@Html.Raw(iconHtml)</div>
+                                <div class="min-w-0">
+                                    <div class="history-row-title text-truncate" title="@item.Title">@item.Title</div>
+                                    <div class="history-row-sub text-truncate" title="@item.Subtitle">@item.Subtitle</div>
+                                </div>
+                            </div>
+
+                            <div class="history-row-date">@item.DateText</div>
+
+                            <div class="history-row-badge">
+                                <span class="history-type-badge @badgeClass">@item.BadgeText</span>
+                            </div>
+
+                            <div class="history-row-points @item.PointsCssClass">@item.PointsText</div>
+
+                            <div class="history-row-action">
+                                <button type="button"
+                                        class="btn btn-link history-detail-link p-0"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#txDetailModal"
+                                        data-title="@item.Title"
+                                        data-badge="@item.BadgeText"
+                                        data-date="@item.DateText"
+                                        data-points="@item.PointsText"
+                                        data-amount="@item.AmountText"
+                                        data-ref="@item.ReferenceNumber"
+                                        data-status="@item.Status"
+                                        data-subtitle="@item.Subtitle">
+                                    View Details
+                                </button>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <div id="noFilterMatches" class="p-5 text-center text-muted is-hidden">
+            No matching transactions found.
+        </div>
+
+        <div class="history-card-footer">
+            <span id="historyCountLabel">Showing @Model.TotalTransactions of @Model.TotalTransactions transaction(s)</span>
+        </div>
+    }
+</div>
+
+<!-- Transaction Detail Modal -->
+<div class="modal fade" id="txDetailModal" tabindex="-1" aria-labelledby="txDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold" id="txDetailModalLabel">Transaction Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body pt-2">
+                <span id="txModalBadge" class="badge rounded-pill mb-3 detail-modal-badge"></span>
+                <p id="txModalSubtitle" class="text-muted small mb-3"></p>
+
+                <div class="list-group list-group-flush rounded-3 border">
+                    <div class="list-group-item d-flex justify-content-between">
+                        <span class="text-muted small">Date &amp; Time</span>
+                        <strong id="txModalDate" class="small"></strong>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between">
+                        <span class="text-muted small">Points</span>
+                        <strong id="txModalPoints" class="small"></strong>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between">
+                        <span class="text-muted small">Amount</span>
+                        <strong id="txModalAmount" class="small"></strong>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between">
+                        <span class="text-muted small">Reference</span>
+                        <strong id="txModalRef" class="small"></strong>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between">
+                        <span class="text-muted small">Status</span>
+                        <strong id="txModalStatus" class="small"></strong>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 pt-2">
+                <button type="button" class="btn card-action-btn px-4" style="width: auto;" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var searchInput = document.getElementById("historySearchInput");
+            var filterButtons = document.querySelectorAll("#historyFilterPills .history-filter-pill");
+            var timeSelect = document.getElementById("historyTimeFilter");
+            var rows = document.querySelectorAll(".history-row");
+            var groups = document.querySelectorAll(".history-month-group");
+            var noMatches = document.getElementById("noFilterMatches");
+            var countLabel = document.getElementById("historyCountLabel");
+            var activeCategory = "all";
+            var totalRows = rows.length;
+
+            function applyFilters() {
+                var query = (searchInput ? searchInput.value : "").trim().toLowerCase();
+                var daysLimit = timeSelect ? timeSelect.value : "all";
+                var cutoffDate = null;
+
+                if (daysLimit !== "all") {
+                    cutoffDate = new Date();
+                    cutoffDate.setDate(cutoffDate.getDate() - parseInt(daysLimit, 10));
+                }
+
+                var visibleCount = 0;
+
+                rows.forEach(function (row) {
+                    var rowCat = row.getAttribute("data-category");
+                    var rowSearch = row.getAttribute("data-search") || "";
+                    var rowDateStr = row.getAttribute("data-date") || "";
+
+                    var matchesCategory = (activeCategory === "all") || (rowCat === activeCategory);
+                    var matchesSearch = !query || rowSearch.indexOf(query) !== -1;
+                    var matchesTime = true;
+
+                    if (cutoffDate && rowDateStr) {
+                        var rowDate = new Date(rowDateStr + "T00:00:00");
+                        if (!isNaN(rowDate.getTime()) && rowDate < cutoffDate) {
+                            matchesTime = false;
+                        }
+                    }
+
+                    if (matchesCategory && matchesSearch && matchesTime) {
+                        row.style.display = "";
+                        visibleCount++;
+                    } else {
+                        row.style.display = "none";
+                    }
+                });
+
+                // Hide month headers that have zero visible rows
+                groups.forEach(function (group) {
+                    var groupRows = group.querySelectorAll(".history-row");
+                    var hasVisible = false;
+                    groupRows.forEach(function (r) {
+                        if (r.style.display !== "none") hasVisible = true;
+                    });
+                    group.style.display = hasVisible ? "" : "none";
+                });
+
+                if (noMatches) {
+                    if (visibleCount === 0 && totalRows > 0) {
+                        noMatches.classList.remove("is-hidden");
+                    } else {
+                        noMatches.classList.add("is-hidden");
+                    }
+                }
+
+                if (countLabel) {
+                    countLabel.textContent = "Showing " + visibleCount + " of " + totalRows + " transaction(s)";
+                }
+            }
+
+            filterButtons.forEach(function (btn) {
+                btn.addEventListener("click", function () {
+                    activeCategory = btn.getAttribute("data-filter") || "all";
+                    filterButtons.forEach(function (b) { b.classList.remove("active"); });
+                    btn.classList.add("active");
+                    applyFilters();
+                });
+            });
+
+            if (searchInput) {
+                searchInput.addEventListener("input", applyFilters);
+            }
+            if (timeSelect) {
+                timeSelect.addEventListener("change", applyFilters);
+            }
+
+            // Show loading spinner on Refresh click
+            var refreshBtn = document.getElementById("refreshHistoryBtn");
+            var refreshSpinner = document.getElementById("historyRefreshSpinner");
+            var refreshText = document.getElementById("historyRefreshText");
+            if (refreshBtn) {
+                refreshBtn.addEventListener("click", function () {
+                    refreshBtn.classList.add("disabled");
+                    if (refreshSpinner) refreshSpinner.classList.remove("is-hidden");
+                    if (refreshText) refreshText.textContent = "Refreshing...";
+                });
+            }
+
+            // Populate Transaction Detail Modal
+            var txModal = document.getElementById("txDetailModal");
+            if (txModal) {
+                txModal.addEventListener("show.bs.modal", function (event) {
+                    var btn = event.relatedTarget;
+                    if (!btn) return;
+
+                    document.getElementById("txDetailModalLabel").textContent = btn.getAttribute("data-title") || "Transaction Details";
+                    document.getElementById("txModalBadge").textContent = btn.getAttribute("data-badge") || "";
+                    document.getElementById("txModalSubtitle").textContent = btn.getAttribute("data-subtitle") || "";
+                    document.getElementById("txModalDate").textContent = btn.getAttribute("data-date") || "-";
+                    document.getElementById("txModalPoints").textContent = btn.getAttribute("data-points") || "-";
+                    document.getElementById("txModalAmount").textContent = btn.getAttribute("data-amount") || "-";
+                    document.getElementById("txModalRef").textContent = btn.getAttribute("data-ref") || "-";
+                    document.getElementById("txModalStatus").textContent = btn.getAttribute("data-status") || "-";
+                });
+            }
+        })();
+    </script>
+}

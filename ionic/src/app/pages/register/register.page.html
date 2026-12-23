@@ -1,0 +1,204 @@
+<ion-content [fullscreen]="true" [scrollY]="false" class="register-content">
+  <div class="register-shell">
+    <!-- Decorative background blobs -->
+    <div class="bg-blob bg-blob--right" aria-hidden="true"></div>
+    <div class="bg-blob bg-blob--bottom" aria-hidden="true"></div>
+
+    <!-- Brand Hero Header -->
+    <header class="hero-header">
+      <div class="hero-circle hero-circle--top" aria-hidden="true"></div>
+      <div class="hero-circle hero-circle--bottom" aria-hidden="true"></div>
+
+      <div class="logo-card">
+        <img
+          src="assets/logo.png"
+          alt="Restaurant Loyalty — Dine, Earn, Enjoy"
+          class="logo-image"
+        />
+      </div>
+    </header>
+
+    <!-- Main Form Container -->
+    <main class="form-section">
+      <div class="heading-group">
+        <h1 class="page-title">Create account</h1>
+        <p class="page-subtitle">Sign up to start earning points and rewards.</p>
+      </div>
+
+      <form (ngSubmit)="onSubmit()" novalidate class="register-form">
+        <!-- Full Name -->
+        <div class="field-group">
+          <div class="pill-input" [class.pill-input--error]="fieldErrors['name']">
+            <ion-icon name="person-outline" class="field-icon" aria-hidden="true"></ion-icon>
+            <input
+              type="text"
+              name="name"
+              [(ngModel)]="name"
+              placeholder="Full Name"
+              autocomplete="name"
+              aria-label="Full Name"
+            />
+          </div>
+          @if (fieldErrors['name']) {
+            <p class="field-error">{{ fieldErrors['name'] }}</p>
+          }
+        </div>
+
+        <!-- Email Address -->
+        <div class="field-group">
+          <div class="pill-input" [class.pill-input--error]="fieldErrors['email']">
+            <ion-icon name="mail-outline" class="field-icon" aria-hidden="true"></ion-icon>
+            <input
+              type="email"
+              name="email"
+              [(ngModel)]="email"
+              placeholder="Email Address"
+              autocomplete="email"
+              inputmode="email"
+              aria-label="Email Address"
+            />
+          </div>
+          @if (fieldErrors['email']) {
+            <p class="field-error">{{ fieldErrors['email'] }}</p>
+          }
+        </div>
+
+        <!-- Phone Number -->
+        <div class="field-group">
+          <div class="pill-input" [class.pill-input--error]="fieldErrors['phoneNumber']">
+            <ion-icon name="call-outline" class="field-icon" aria-hidden="true"></ion-icon>
+            <input
+              type="tel"
+              name="phoneNumber"
+              [(ngModel)]="phoneNumber"
+              placeholder="Phone Number"
+              autocomplete="tel"
+              inputmode="tel"
+              aria-label="Phone Number"
+            />
+          </div>
+          @if (fieldErrors['phoneNumber']) {
+            <p class="field-error">{{ fieldErrors['phoneNumber'] }}</p>
+          }
+        </div>
+
+        <!-- Birthday (Required by M1) -->
+        <div class="field-group">
+          <div class="pill-input" [class.pill-input--error]="fieldErrors['birthday']">
+            <ion-icon name="calendar-outline" class="field-icon" aria-hidden="true"></ion-icon>
+            <input
+              type="date"
+              name="birthday"
+              [(ngModel)]="birthday"
+              [max]="maxBirthday"
+              aria-label="Birthday"
+              [class.is-empty]="!birthday"
+            />
+          </div>
+          @if (fieldErrors['birthday']) {
+            <p class="field-error">{{ fieldErrors['birthday'] }}</p>
+          }
+        </div>
+
+        <!-- Password -->
+        <div class="field-group">
+          <div class="pill-input" [class.pill-input--error]="fieldErrors['password']">
+            <ion-icon name="lock-closed-outline" class="field-icon" aria-hidden="true"></ion-icon>
+            <input
+              [type]="showPassword ? 'text' : 'password'"
+              name="password"
+              [(ngModel)]="password"
+              placeholder="Password"
+              autocomplete="new-password"
+              aria-label="Password"
+            />
+            <button
+              type="button"
+              class="eye-toggle"
+              (click)="showPassword = !showPassword"
+              [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'"
+            >
+              <ion-icon
+                [name]="showPassword ? 'eye-off-outline' : 'eye-outline'"
+                aria-hidden="true"
+              ></ion-icon>
+            </button>
+          </div>
+          @if (fieldErrors['password']) {
+            <p class="field-error">{{ fieldErrors['password'] }}</p>
+          }
+        </div>
+
+        <!-- Confirm Password -->
+        <div class="field-group">
+          <div class="pill-input" [class.pill-input--error]="fieldErrors['confirmPassword']">
+            <ion-icon name="lock-closed-outline" class="field-icon" aria-hidden="true"></ion-icon>
+            <input
+              [type]="showConfirmPassword ? 'text' : 'password'"
+              name="confirmPassword"
+              [(ngModel)]="confirmPassword"
+              placeholder="Confirm Password"
+              autocomplete="new-password"
+              aria-label="Confirm Password"
+            />
+            <button
+              type="button"
+              class="eye-toggle"
+              (click)="showConfirmPassword = !showConfirmPassword"
+              [attr.aria-label]="showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'"
+            >
+              <ion-icon
+                [name]="showConfirmPassword ? 'eye-off-outline' : 'eye-outline'"
+                aria-hidden="true"
+              ></ion-icon>
+            </button>
+          </div>
+          @if (fieldErrors['confirmPassword']) {
+            <p class="field-error">{{ fieldErrors['confirmPassword'] }}</p>
+          }
+        </div>
+
+        <!-- Terms Checkbox -->
+        <div class="field-group">
+          <label class="terms-row">
+            <input
+              type="checkbox"
+              name="agreeTerms"
+              [(ngModel)]="agreeTerms"
+              class="terms-checkbox"
+            />
+            <span>
+              I agree to the <strong>Terms &amp; Conditions</strong> and
+              <strong>Privacy Policy</strong>
+            </span>
+          </label>
+          @if (fieldErrors['agreeTerms']) {
+            <p class="field-error">{{ fieldErrors['agreeTerms'] }}</p>
+          }
+        </div>
+
+        <!-- API Error Banner -->
+        @if (errorMessage) {
+          <div class="error-banner" role="alert">
+            <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+            <span>{{ errorMessage }}</span>
+          </div>
+        }
+
+        <!-- Primary Submit Button -->
+        <button type="submit" class="submit-btn" [disabled]="isSubmitting">
+          @if (isSubmitting) {
+            <ion-spinner name="crescent" class="btn-spinner"></ion-spinner>
+          }
+          <span>{{ isSubmitting ? 'Creating account...' : 'Register' }}</span>
+        </button>
+      </form>
+    </main>
+
+    <!-- Footer Sign In Link -->
+    <footer class="register-footer">
+      <span>Already have an account?</span>
+      <button type="button" class="signin-link" (click)="goToLogin()">Sign in</button>
+    </footer>
+  </div>
+</ion-content>

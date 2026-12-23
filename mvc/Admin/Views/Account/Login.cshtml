@@ -1,0 +1,266 @@
+@using System.Text.Json
+@model LoyaltySystem.Admin.Models.LoginViewModel
+@{
+    Layout = null;
+    ViewData["Title"] = "Admin Login";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Restaurant Loyalty</title>
+    <link rel="icon" type="image/png" href="~/images/logo-icon.png" asp-append-version="true" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="login-split-page">
+    <div class="login-wrapper">
+        <!-- Decorative right-side restaurant hero panel (desktop) -->
+        <div class="login-hero-panel d-none d-lg-block" aria-hidden="true">
+            <img src="~/images/login-hero.jpg" asp-append-version="true" alt="" class="login-hero-img" />
+            <div class="login-hero-vignette"></div>
+
+            <!-- Organic S-curve blend from left cream panel & bottom footer -->
+            <svg class="login-hero-curve" viewBox="0 0 1000 900" preserveAspectRatio="none">
+                <!-- Left cream S-curve mask -->
+                <path d="M0,0 L160,0 C285,150 245,390 320,565 C390,730 560,825 765,828 C875,830 950,795 1000,758 L1000,900 L0,900 Z" fill="#F8F6F4" />
+                <!-- Soft warm terracotta tint wave nested cleanly inside the bottom-right cream curve -->
+                <path d="M510,900 C650,842 825,840 1000,762 L1000,900 Z" fill="#F2E4DC" />
+            </svg>
+
+            <div class="hero-top-tagline">
+                <span class="tagline-dark">SMARTER TODAY.</span>
+                <span class="tagline-brand">LOYAL FOREVER.</span>
+            </div>
+
+            <div class="hero-handwritten-quote">
+                Good food.<br />
+                Great people.<br />
+                Stronger loyalty.
+            </div>
+        </div>
+
+        <!-- Subtle soft warm wash in bottom-left corner -->
+        <svg class="login-bottom-left-wave d-none d-lg-block" viewBox="0 0 500 220" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0,40 C120,120 260,150 470,220 L0,220 Z" fill="#F2E4DC" fill-opacity="0.65" />
+        </svg>
+
+        <!-- Main content area -->
+        <main class="login-main">
+            <div class="login-left-col">
+                <!-- Horizontal Brand Lockup using user's custom Terracotta emblem -->
+                <div class="login-brand-lockup mb-4">
+                    <img src="~/images/logo-icon.png" asp-append-version="true" alt="Restaurant Loyalty Logo" class="login-brand-emblem" />
+                    <div>
+                        <div class="login-brand-name">
+                            <span class="brand-word-dark">Restaurant</span> <span class="brand-word-accent">Loyalty</span>
+                        </div>
+                        <div class="login-brand-slogan">DINE &bull; EARN &bull; ENJOY</div>
+                    </div>
+                </div>
+
+                <!-- Welcome Heading -->
+                <h1 class="login-welcome-title mb-2">Welcome back</h1>
+                <p class="login-welcome-subtitle mb-4">
+                    Manage. Engage. Grow.<br />
+                    All in one place.
+                </p>
+
+                <!-- White Login Card -->
+                <div class="login-form-card">
+                    <div class="login-card-eyebrow">ADMIN LOGIN</div>
+                    <p class="login-card-hint mb-3">Sign in to your dashboard</p>
+
+                    <form id="loginForm" asp-action="Login" asp-controller="Account" method="post" novalidate>
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <div class="login-input-wrap">
+                                <span class="login-input-icon" aria-hidden="true">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                                        <circle cx="12" cy="7" r="4" />
+                                    </svg>
+                                </span>
+                                <input asp-for="Username" class="form-control login-input" placeholder="Username" autocomplete="username" autofocus />
+                            </div>
+                            <span asp-validation-for="Username" class="text-danger small d-block mt-1"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="login-input-wrap">
+                                <span class="login-input-icon" aria-hidden="true">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                                    </svg>
+                                </span>
+                                <input asp-for="Password" id="passwordInput" class="form-control login-input login-input-password" placeholder="Password" autocomplete="current-password" />
+                                <button type="button" id="togglePasswordBtn" class="login-eye-btn" aria-label="Show password">
+                                    <svg id="eyeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                                        <circle cx="12" cy="12" r="3" />
+                                    </svg>
+                                </button>
+                            </div>
+                            <span asp-validation-for="Password" class="text-danger small d-block mt-1"></span>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mb-3 small">
+                            <div class="form-check m-0">
+                                <input asp-for="RememberMe" class="form-check-input brand-checkbox" />
+                                <label asp-for="RememberMe" class="form-check-label text-muted">Remember me</label>
+                            </div>
+                            <a href="#" id="forgotPasswordLink" class="brand-link">Forgot password?</a>
+                        </div>
+
+                        <button id="loginBtn" type="submit" class="btn btn-primary-brand w-100 fw-semibold">
+                            <span id="loginBtnText">Sign In</span>
+                            <span id="loginSpinner" class="spinner-border spinner-border-sm ms-2 d-none" role="status" aria-hidden="true"></span>
+                        </button>
+                    </form>
+
+                    <div class="text-center small text-muted mt-3">
+                        Don't have an account?
+                        <a href="#" id="contactAdminLink" class="brand-link fw-semibold">Contact your administrator</a>
+                    </div>
+
+                    <hr class="login-card-divider my-3" />
+
+                    <div class="d-flex align-items-center justify-content-center gap-2 small text-muted">
+                        <svg class="brand-svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                            <path d="m9 12 2 2 4-4" />
+                        </svg>
+                        <span>Secure. Reliable. Built for you.</span>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Bottom Feature Strip Footer -->
+        <footer class="login-footer">
+            <div class="login-footer-copy">&copy; 2026 Restaurant Loyalty. All rights reserved.</div>
+
+            <div class="login-footer-features">
+                <div class="footer-feature-item">
+                    <svg class="brand-svg-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9" />
+                        <circle cx="12" cy="12" r="5" />
+                        <circle cx="12" cy="12" r="1.5" />
+                        <path d="m21 3-6 6" />
+                    </svg>
+                    <span>Engage<br />Customers</span>
+                </div>
+                <div class="footer-feature-item">
+                    <svg class="brand-svg-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M6 20v-5" />
+                        <path d="M12 20V10" />
+                        <path d="M18 20V4" />
+                    </svg>
+                    <span>Grow<br />Loyalty</span>
+                </div>
+                <div class="footer-feature-item">
+                    <svg class="brand-svg-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                    <span>Build<br />Community</span>
+                </div>
+                <div class="footer-feature-item">
+                    <svg class="brand-svg-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" />
+                        <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z" />
+                        <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0" />
+                        <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" />
+                    </svg>
+                    <span>Drive<br />Success</span>
+                </div>
+            </div>
+
+            <div class="login-footer-passion">
+                Made with care. Powered by passion.
+                <span class="brand-heart" aria-hidden="true">&hearts;</span>
+            </div>
+        </footer>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/lib/sweetalert2/sweetalert2.all.min.js"></script>
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Toggle password visibility
+        document.getElementById("togglePasswordBtn").addEventListener("click", function () {
+            var input = document.getElementById("passwordInput");
+            var isPassword = input.type === "password";
+            input.type = isPassword ? "text" : "password";
+            this.setAttribute("aria-label", isPassword ? "Hide password" : "Show password");
+        });
+
+        // SweetAlert2 for Forgot Password / Contact Administrator links
+        function showAdminHelpAlert(e) {
+            e.preventDefault();
+            Swal.fire({
+                icon: "info",
+                title: "Need Assistance?",
+                text: "Please contact your restaurant system administrator for account access or password resets.",
+                confirmButtonColor: "#D95D39",
+                confirmButtonText: "Got it"
+            });
+        }
+        document.getElementById("forgotPasswordLink").addEventListener("click", showAdminHelpAlert);
+        document.getElementById("contactAdminLink").addEventListener("click", showAdminHelpAlert);
+
+        // Validate form with SweetAlert2 + disable button & show spinner on valid submit
+        document.getElementById("loginForm").addEventListener("submit", function (e) {
+            if (!$(this).valid()) {
+                e.preventDefault();
+                Swal.fire({
+                    icon: "warning",
+                    title: "Missing Details",
+                    text: "Please enter both your username and password.",
+                    confirmButtonColor: "#D95D39"
+                });
+                return;
+            }
+
+            var btn = document.getElementById("loginBtn");
+            btn.disabled = true;
+            document.getElementById("loginBtnText").textContent = "Signing in...";
+            document.getElementById("loginSpinner").classList.remove("d-none");
+        });
+
+        // SweetAlert2 for server-side login error or post-logout message
+        @if (ViewBag.ErrorMessage != null)
+        {
+            <text>
+            Swal.fire({
+                icon: "error",
+                title: "Login Failed",
+                text: @Html.Raw(JsonSerializer.Serialize((string)ViewBag.ErrorMessage)),
+                confirmButtonColor: "#D95D39"
+            });
+            </text>
+        }
+
+        @if (TempData["InfoMessage"] != null)
+        {
+            <text>
+            Swal.fire({
+                icon: "info",
+                title: "Logged Out",
+                text: @Html.Raw(JsonSerializer.Serialize(TempData["InfoMessage"]?.ToString())),
+                confirmButtonColor: "#D95D39"
+            });
+            </text>
+        }
+    </script>
+</body>
+</html>
