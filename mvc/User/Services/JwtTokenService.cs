@@ -56,22 +56,50 @@ public class JwtTokenService
 
         HttpClient client = _httpClientFactory.CreateClient();
         HttpResponseMessage response = await client.PostAsync(url, content: null);
-        response.EnsureSuccessStatusCode();
+        string rawBody = (await response.Content.ReadAsStringAsync()).Trim();
 
-        string json = await response.Content.ReadAsStringAsync();
-        using JsonDocument doc = JsonDocument.Parse(json);
+        if (!response.IsSuccessStatusCode || string.IsNullOrWhiteSpace(rawBody))
+        {
+            throw new InvalidOperationException(
+                $"Failed to get JWT token from API (HTTP {(int)response.StatusCode}). Please check LoyaltyApi credentials in appsettings.Local.json.");
+        }
 
-        string? token = doc.RootElement.TryGetProperty("SuccessToken", out JsonElement tokenProp)
-            ? tokenProp.GetString()
-            : null;
+        string token = ExtractToken(rawBody);
 
         if (string.IsNullOrWhiteSpace(token))
         {
-            throw new InvalidOperationException("JWT token endpoint did not return SuccessToken.");
+            throw new InvalidOperationException("JWT token endpoint did not return a valid token.");
         }
 
         // Cache the token in memory so we do not request a new one on every API call.
         _cache.Set(TokenCacheKey, token, TimeSpan.FromMinutes(50));
         return token;
+    }
+
+    private static string ExtractToken(string rawBody)
+    {
+        if (rawBody.StartsWith('"') && rawBody.EndsWith('"'))
+        {
+            return JsonSerializer.Deserialize<string>(rawBody) ?? rawBody.Trim('"');
+        }
+
+        if (rawBody.StartsWith('{'))
+        {
+            using JsonDocument doc = JsonDocument.Parse(rawBody);
+            string[] candidateKeys = ["SuccessToken", "token", "access_token", "jwtToken"];
+            foreach (string candidate in candidateKeys)
+            {
+                foreach (JsonProperty prop in doc.RootElement.EnumerateObject())
+                {
+                    if (prop.Name.Equals(candidate, StringComparison.OrdinalIgnoreCase) &&
+                        prop.Value.ValueKind == JsonValueKind.String)
+                    {
+                        return prop.Value.GetString() ?? string.Empty;
+                    }
+                }
+            }
+        }
+
+        return rawBody;
     }
 }

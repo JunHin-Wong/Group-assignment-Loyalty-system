@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using LoyaltySystem.User.Models;
 
 namespace LoyaltySystem.User.Services;
@@ -12,7 +13,8 @@ public class LoyaltyApiService
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
-        PropertyNameCaseInsensitive = true
+        PropertyNameCaseInsensitive = true,
+        NumberHandling = JsonNumberHandling.AllowReadingFromString
     };
 
     private readonly HttpClient _httpClient;
@@ -23,17 +25,34 @@ public class LoyaltyApiService
     }
 
     /// <summary>
-    /// Logs in a customer using Email + Password via POST /api/MemberLogin/CheckEmailPassword.
+    /// Logs in a customer using Email or Phone Number + Password via POST /api/MemberLogin/CheckEmailPassword.
+    /// If a phone number is entered, resolves the email first via GetMemberDetails / FindMemberByPhone.
     /// </summary>
     public async Task<(bool Success, MemberProfile? Member, string ErrorMessage)> LoginAsync(
-        string email,
+        string emailOrPhone,
         string password)
     {
         try
         {
+            string identifier = emailOrPhone.Trim();
+            string resolvedEmail = identifier;
+
+            if (!identifier.Contains('@'))
+            {
+                MemberProfile? foundMember = await GetMemberDetailsAsync(identifier)
+                                             ?? await FindMemberByPhoneAsync(identifier);
+
+                if (foundMember == null || string.IsNullOrWhiteSpace(foundMember.Email))
+                {
+                    return (false, null, "Account not found. Please check your email or phone number.");
+                }
+
+                resolvedEmail = foundMember.Email.Trim();
+            }
+
             var loginPayload = new
             {
-                Email = email.Trim(),
+                Email = resolvedEmail,
                 Password = password
             };
 
@@ -62,6 +81,28 @@ public class LoyaltyApiService
         catch (Exception ex)
         {
             return (false, null, $"Login error: {ex.Message}");
+        }
+    }
+
+    private async Task<MemberProfile?> FindMemberByPhoneAsync(string phoneNumber)
+    {
+        try
+        {
+            var payload = new { PhoneNumber = phoneNumber };
+            HttpResponseMessage response = await _httpClient.PostAsJsonAsync(
+                "/api/ManageMember/FindMemberByPhone",
+                payload);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                return null;
+            }
+
+            return await response.Content.ReadFromJsonAsync<MemberProfile>(JsonOptions);
+        }
+        catch
+        {
+            return null;
         }
     }
 

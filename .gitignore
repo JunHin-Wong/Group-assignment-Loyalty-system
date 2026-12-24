@@ -26,6 +26,8 @@ yarn-error.log*
 pnpm-debug.log*
 www/
 dist/
+!mvc/**/wwwroot/lib/**/dist/
+!mvc/**/wwwroot/lib/**/dist/**
 .angular/
 .sass-cache/
 .tmp/
